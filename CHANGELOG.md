@@ -2,6 +2,28 @@
 
 All notable changes to CertForge are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases from here on are cut and written by [release-please](https://github.com/googleapis/release-please) from commit messages on `main`; see docs/development.md#releases. Everything below "Pre-release history" predates that and was written by hand.
 
+## [0.45.0](https://github.com/metril/certforge/compare/v0.44.1...v0.45.0) (2026-12-04)
+
+
+### Features
+
+* **deploy:** generic REST API target ([b6d27dc](https://github.com/metril/certforge/commit/b6d27dc33ea5a3b3bfb81b6d4a780bc5490993fa))
+* **deploy:** register REST target and add it to the API enum ([bb0f56b](https://github.com/metril/certforge/commit/bb0f56b71dcc9ee1217d4748f15d08684b6db687))
+* **deploy:** REST target template engine ([af2c149](https://github.com/metril/certforge/commit/af2c149c8d4620ad0c86b60630f5a0d605f8bada))
+* generic REST API deploy target ([48c9b8e](https://github.com/metril/certforge/commit/48c9b8eb5598c15f95403da27b61e6bc2c0a2c1c))
+* **web:** collapsible step cards for REST target steps ([98e1a1d](https://github.com/metril/certforge/commit/98e1a1dc2939183929af3201ac2bdf48033bfa4e))
+* **web:** HeadersField add label, case-sensitive names and external reset ([201b75e](https://github.com/metril/certforge/commit/201b75eff44a0f665c44f7b8b2c45cc1cac50ac2))
+* **web:** recursive uiSchema routing for nested step objects ([51d1e72](https://github.com/metril/certforge/commit/51d1e72d545d4027bfbd539275fc9bddcc7f757a))
+* **web:** REST extract variable editor ([8c0b084](https://github.com/metril/certforge/commit/8c0b084d34b2ba8bb8290f0012d18d654bf2c90a))
+
+
+### Bug Fixes
+
+* **deploy:** REST target encoding, pre-check tolerance, snippet redaction, multi-line vars ([4caa9f3](https://github.com/metril/certforge/commit/4caa9f3fd660a4731a83cc779ea9c99495688703))
+* **web:** shorten REST target help to two sentences ([e1255d2](https://github.com/metril/certforge/commit/e1255d2b4803b299b053a22e475106a6862279ab))
+* **web:** shorten REST target help under the length limit ([be18b1b](https://github.com/metril/certforge/commit/be18b1b36de2ab81d7c26ca8139f9e3aed70f654))
+* **web:** type REST template names so the production build compiles ([854f8da](https://github.com/metril/certforge/commit/854f8dab8892e9392250774472238c1c67f02e07))
+
 ## [0.44.1](https://github.com/metril/certforge/compare/v0.44.0...v0.44.1) (2026-11-15)
 
 
