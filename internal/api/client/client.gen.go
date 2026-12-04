@@ -1991,7 +1991,7 @@ type DeployTargetInput struct {
 	// Config Configuration valid against the type's schema.
 	Config map[string]interface{} `json:"config"`
 
-	// CredentialId A deploy credential of the same org whose kind the type accepts (its schema's credentialKinds). Its fields are overlaid on config, so config must not also set them (422 naming the fields). Attaching or changing it, or changing the URL or host of a target that has one, also needs deploycreds:write (403). Attaching clears the target's own stored secrets. Omitted or null detaches it.
+	// CredentialId A deploy credential of the same org whose kind the type accepts (its schema's credentialKinds). Its fields are overlaid on config, renamed by the schema's credentialFields where it lists them (REST API: token and password fill secret), so config must not also set them (422 naming the fields). Attaching or changing it, or changing the URL or host of a target that has one, also needs deploycreds:write (403). Attaching clears the target's own stored secrets. Omitted or null detaches it.
 	CredentialId *openapi_types.UUID `json:"credentialId"`
 
 	// Name Name

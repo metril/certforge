@@ -497,7 +497,7 @@ func (d *Dispatcher) prepare(ctx context.Context, grantID, versionID uuid.UUID, 
 		return nil, d.fail(ctx, row, versionID, seq, redact, err)
 	}
 
-	config, err := targets.Resolve(row.TargetConfig, secrets, cred)
+	config, err := targets.Resolve(row.TargetConfig, secrets, cred, targets.CredentialFieldsOf(target.Schema()))
 	if err != nil {
 		return nil, d.fail(ctx, row, versionID, seq, redact, err)
 	}

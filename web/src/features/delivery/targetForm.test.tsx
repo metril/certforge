@@ -381,6 +381,38 @@ describe('saved credentials', () => {
     expect(u).toHaveValue('');
   });
 
+  it('a credentialFields map shows the mapped secret as supplied by the credential', async () => {
+    const mapped = {
+      code: 'mapped',
+      name: 'Mapped',
+      aliases: [],
+      runsOn: 'server',
+      keyPolicy: 'always',
+      schema: {
+        type: 'object',
+        credentialKinds: ['token'],
+        credentialFields: { token: 'secret' },
+        required: ['url', 'secret'],
+        properties: { url: { type: 'string', format: 'uri', title: 'URL' }, secret: { type: 'string', secret: true, title: 'Secret' } },
+      },
+    };
+    server.use(
+      http.get(url('/meta/schemas'), () => HttpResponse.json({ dnsProviders: [], deployTargets: [traefikSchema, mapped], deployCredentials: deployCredentialKinds, notifiers: [], signers: [] })),
+      http.get(url('/orgs/org-1/deploy-targets'), () => HttpResponse.json({ items: [makeTarget()] })),
+      http.get(url('/orgs/org-1/deploy-credentials'), () => HttpResponse.json([makeDeployCredential({ id: 'dc-2', name: 'kiosk', kind: 'token', config: {}, storedSecrets: ['token'] })])),
+    );
+    const { user } = renderRoute('/o/acme/delivery/targets/new');
+    await screen.findByRole('heading', { name: 'Add deploy target' });
+    const sheet = document.body;
+    await user.click(within(sheet).getByRole('radio', { name: /^Mapped/ }));
+    expect(within(sheet).getByLabelText('Secret')).toBeEnabled();
+    await user.click(await within(sheet).findByRole('combobox', { name: 'Credential' }));
+    await user.click(await screen.findByRole('option', { name: /kiosk/ }));
+    expect(within(sheet).queryByLabelText('Secret')).not.toBeInTheDocument();
+    expect(within(sheet).getByText('Stored')).toBeInTheDocument();
+    expect(within(sheet).getByText('Stored')).toBeInTheDocument();
+  });
+
   it('the detail page links to the credential', async () => {
     useSsh([sshTarget]);
     renderRoute('/o/acme/delivery/targets/t-ssh/grants');

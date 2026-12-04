@@ -107,6 +107,14 @@ export function credentialKindsOf(schema: unknown): string[] {
   return Array.isArray(k) ? k.filter((x): x is string => typeof x === 'string') : [];
 }
 
+/** Which target field each credential field fills (the schema's credentialFields);
+ * a field not listed fills the target field of the same name. */
+export function credentialFieldsOf(schema: unknown): Record<string, string> {
+  const m = (schema as { credentialFields?: unknown } | null)?.credentialFields;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return {};
+  return Object.fromEntries(Object.entries(m).filter((e): e is [string, string] => typeof e[1] === 'string'));
+}
+
 /** The schema without the fields a saved credential supplies: they are hidden
  * and no longer required. */
 export function omitFields(schema: RJSFSchema, fields: string[]): RJSFSchema {

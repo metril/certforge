@@ -792,6 +792,7 @@ func (s *Server) validTarget(ctx context.Context, q *sqlcgen.Queries, orgID uuid
 	if err != nil {
 		return validatedTarget{}, err
 	}
+	credFields := targets.CredentialFieldsOf(target.Schema())
 	if cred != nil {
 		// Attaching or switching a credential clears the target's own stored
 		// secrets; an edit that keeps the credential keeps them. Either way
@@ -799,12 +800,12 @@ func (s *Server) validTarget(ctx context.Context, q *sqlcgen.Queries, orgID uuid
 		if old == nil || old.CredentialID == nil || *old.CredentialID != credRow.ID {
 			stored = map[string]string{}
 		}
-		if bad, err := targets.Conflicts(raw, stored, cred); err != nil {
+		if bad, err := targets.Conflicts(raw, stored, cred, credFields); err != nil {
 			return validatedTarget{}, badRequest("config is not a JSON object")
 		} else if len(bad) > 0 {
 			return validatedTarget{}, unprocessable("config", "the credential already supplies: "+strings.Join(bad, ", "))
 		}
-		if raw, err = targets.Resolve(raw, nil, cred); err != nil {
+		if raw, err = targets.Resolve(raw, nil, cred, credFields); err != nil {
 			return validatedTarget{}, unprocessable("config", "config is not valid with this credential")
 		}
 	}
@@ -813,17 +814,17 @@ func (s *Server) validTarget(ctx context.Context, q *sqlcgen.Queries, orgID uuid
 		return validatedTarget{}, mapTargetErr(err, target, raw, stored)
 	}
 	if cred != nil {
-		if err := s.requireCredentialWrite(ctx, orgID, q, typ, old, credRow, cred, cfg.URLs, cfg.Public); err != nil {
+		if err := s.requireCredentialWrite(ctx, orgID, q, typ, old, credRow, cred, credFields, cfg.URLs, cfg.Public); err != nil {
 			return validatedTarget{}, err
 		}
-		if cfg.Public, cfg.Secrets, err = cred.Strip(cfg.Public, cfg.Secrets); err != nil {
+		if cfg.Public, cfg.Secrets, err = cred.Strip(cfg.Public, cfg.Secrets, credFields); err != nil {
 			return validatedTarget{}, err
 		}
 	}
 	if old != nil && len(reused) > 0 {
 		oldRaw := old.Config
 		if cred != nil {
-			if oldRaw, err = targets.Resolve(old.Config, nil, cred); err != nil {
+			if oldRaw, err = targets.Resolve(old.Config, nil, cred, credFields); err != nil {
 				return validatedTarget{}, unprocessable("config", "config is not valid with this credential")
 			}
 		}
@@ -912,10 +913,10 @@ func (s *Server) targetCredential(ctx context.Context, q *sqlcgen.Queries, orgID
 // switching to another), and changing the URL or host of a target that has
 // one, or its pinned host key — otherwise an operator could point a stored
 // secret at a host they control. urls is the new resolved URL set.
-func (s *Server) requireCredentialWrite(ctx context.Context, orgID uuid.UUID, q *sqlcgen.Queries, typ string, old *sqlcgen.DeployTarget, credRow *sqlcgen.DeployCredential, cred *targets.Credential, urls []string, public json.RawMessage) error {
+func (s *Server) requireCredentialWrite(ctx context.Context, orgID uuid.UUID, q *sqlcgen.Queries, typ string, old *sqlcgen.DeployTarget, credRow *sqlcgen.DeployCredential, cred *targets.Credential, credFields map[string]string, urls []string, public json.RawMessage) error {
 	needs := old == nil || old.CredentialID == nil || *old.CredentialID != credRow.ID
 	if !needs {
-		resolved, err := targets.Resolve(old.Config, nil, cred)
+		resolved, err := targets.Resolve(old.Config, nil, cred, credFields)
 		if err != nil {
 			needs = true
 		} else if oldCfg, _, err := s.d.Targets.Parse(typ, resolved, nil); err != nil || !sameURLSet(oldCfg.URLs, urls) {

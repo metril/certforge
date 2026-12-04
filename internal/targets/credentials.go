@@ -103,6 +103,50 @@ func AcceptedKinds(schema json.RawMessage) []string {
 	return doc.Kinds
 }
 
+// CredentialFieldsOf returns a target schema's "credentialFields" map, from a
+// credential field name to the target field it fills; nil when absent. A
+// field not in the map fills the target field of the same name.
+func CredentialFieldsOf(schema json.RawMessage) map[string]string {
+	var doc struct {
+		Fields map[string]string `json:"credentialFields"`
+	}
+	if err := json.Unmarshal(schema, &doc); err != nil {
+		return nil
+	}
+	return doc.Fields
+}
+
+// mapped returns a copy of c whose field names are renamed by fields (a
+// credential field to a target field); c itself when fields is empty.
+func (c *Credential) mapped(fields map[string]string) (*Credential, error) {
+	if c == nil || len(fields) == 0 {
+		return c, nil
+	}
+	_, pub, err := c.fields()
+	if err != nil {
+		return nil, err
+	}
+	rename := func(k string) string {
+		if t, ok := fields[k]; ok {
+			return t
+		}
+		return k
+	}
+	outPub := make(map[string]json.RawMessage, len(pub))
+	for k, v := range pub {
+		outPub[rename(k)] = v
+	}
+	outSec := make(map[string]string, len(c.Secrets))
+	for k, v := range c.Secrets {
+		outSec[rename(k)] = v
+	}
+	b, err := json.Marshal(outPub)
+	if err != nil {
+		return nil, err
+	}
+	return &Credential{Kind: c.Kind, Public: b, Secrets: outSec}, nil
+}
+
 // Credential is a stored credential's resolved content: its kind, public
 // fields (JSON object) and opened secret fields.
 type Credential struct {
@@ -135,9 +179,14 @@ func (c Credential) fields() ([]string, map[string]json.RawMessage, error) {
 
 // Strip removes the fields the credential supplies from a target's resolved
 // public config and secrets, leaving only what the target itself stores.
-func (c *Credential) Strip(public json.RawMessage, secrets map[string]string) (json.RawMessage, map[string]string, error) {
+// fields maps credential fields to target fields (CredentialFieldsOf).
+func (c *Credential) Strip(public json.RawMessage, secrets map[string]string, fields map[string]string) (json.RawMessage, map[string]string, error) {
 	if c == nil {
 		return public, secrets, nil
+	}
+	c, err := c.mapped(fields)
+	if err != nil {
+		return nil, nil, err
 	}
 	names, _, err := c.fields()
 	if err != nil {
@@ -164,9 +213,14 @@ func (c *Credential) Strip(public json.RawMessage, secrets map[string]string) (j
 
 // Conflicts returns the sorted names of fields the credential supplies that
 // config or targetSecrets also set; nil when cred is nil or none overlap.
-func Conflicts(config json.RawMessage, targetSecrets map[string]string, cred *Credential) ([]string, error) {
+// fields maps credential fields to target fields (CredentialFieldsOf).
+func Conflicts(config json.RawMessage, targetSecrets map[string]string, cred *Credential, fields map[string]string) ([]string, error) {
 	if cred == nil {
 		return nil, nil
+	}
+	cred, err := cred.mapped(fields)
+	if err != nil {
+		return nil, err
 	}
 	names, _, err := cred.fields()
 	if err != nil {
@@ -192,12 +246,17 @@ func Conflicts(config json.RawMessage, targetSecrets map[string]string, cred *Cr
 // Resolve returns the full target config: Merge(config, targetSecrets) with
 // the credential's public and secret fields overlaid. It fails when the
 // config also holds a field the credential supplies. A nil cred is plain
-// Merge, so embedded-secret targets are unaffected.
-func Resolve(config json.RawMessage, targetSecrets map[string]string, cred *Credential) (json.RawMessage, error) {
+// Merge, so embedded-secret targets are unaffected. fields maps credential
+// fields to target fields (CredentialFieldsOf).
+func Resolve(config json.RawMessage, targetSecrets map[string]string, cred *Credential, fields map[string]string) (json.RawMessage, error) {
 	if cred == nil {
 		return Merge(config, targetSecrets)
 	}
-	if bad, err := Conflicts(config, targetSecrets, cred); err != nil {
+	cred, err := cred.mapped(fields)
+	if err != nil {
+		return nil, err
+	}
+	if bad, err := Conflicts(config, targetSecrets, cred, nil); err != nil {
 		return nil, err
 	} else if len(bad) > 0 {
 		return nil, fmt.Errorf("targets: config sets fields the credential supplies: %s", strings.Join(bad, ", "))

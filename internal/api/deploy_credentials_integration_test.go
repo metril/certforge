@@ -398,3 +398,60 @@ func TestListDeployTargetsFiltersByCredential(t *testing.T) {
 		t.Fatalf("unfiltered = %d, want 2", len(got))
 	}
 }
+
+// mappedSecret is a server target whose secret field is named "secret", filled
+// from a token credential's "token" through credentialFields (as REST does).
+type mappedSecret struct{ targetstest.Secret }
+
+func (m *mappedSecret) Schema() json.RawMessage {
+	return json.RawMessage(`{"credentialKinds":["token"],"credentialFields":{"token":"secret"},"type":"object","additionalProperties":false,"required":["url","secret"],
+  "properties":{"url":{"type":"string","format":"uri"},"secret":{"type":"string","secret":true}}}`)
+}
+
+func (m *mappedSecret) Parse(raw json.RawMessage) (targets.Config, error) {
+	var doc struct{ URL, Secret string }
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return targets.Config{}, err
+	}
+	if doc.URL == "" || doc.Secret == "" {
+		return targets.Config{}, errors.New("url and secret are required")
+	}
+	pub, secrets, err := targets.Split(m.Schema(), raw)
+	if err != nil {
+		return targets.Config{}, err
+	}
+	return targets.Config{Public: pub, Secrets: secrets, URLs: []string{doc.URL}}, nil
+}
+
+func TestDeployCredentialFieldsMapOntoTargetSecret(t *testing.T) {
+	f := newAgentFixture(t)
+	f.srv.d.Targets.Register(&mappedSecret{targetstest.Secret{Code: "test-mapped", Mode: targets.Server, Policy: targets.Never}})
+	admin := f.as("org-admin")
+	tok := f.createCred(t, "tok", "token", map[string]interface{}{"token": "s3cret-value"})
+	cfg := map[string]interface{}{"url": "https://a.example.test"}
+
+	create := func(name string, cfg map[string]interface{}) (gen.DeployTarget, error) {
+		runsOn := gen.RunsOn("server")
+		res, err := f.srv.CreateDeployTarget(admin, gen.CreateDeployTargetRequestObject{OrgId: f.org,
+			Body: &gen.DeployTargetInput{Name: name, Type: "test-mapped", RunsOn: &runsOn, Config: cfg, CredentialId: &tok.Id}})
+		if err != nil {
+			return gen.DeployTarget{}, err
+		}
+		return gen.DeployTarget(res.(gen.CreateDeployTarget201JSONResponse)), nil
+	}
+	// A config that sets the mapped field itself conflicts.
+	_, err := create("t-dup", map[string]interface{}{"url": "https://a.example.test", "secret": "own"})
+	wantStatus(t, err, 422)
+
+	tgt, err := create("t1", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tgt.StoredSecrets) != 0 {
+		t.Fatalf("credential secret stored on the target: %+v", tgt.StoredSecrets)
+	}
+	// Saving again resolves without a conflict on the stored target.
+	if err := f.updateTargetWith(admin, tgt, "t1-renamed", cfg, &tok.Id); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+}
