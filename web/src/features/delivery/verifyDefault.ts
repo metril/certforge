@@ -2,7 +2,7 @@ import type { DeployTarget } from '@/api/types';
 
 export type VerifyDefault = { host: string; port: string };
 
-const FROM_URL = new Set(['pfsense', 'truenas', 'routeros', 'authentik']);
+const FROM_URL = new Set(['pfsense', 'truenas', 'routeros', 'authentik', 'rest']);
 
 /** The Verify section's starting host and port for a target; null when the target type has no endpoint to verify (hide the section). */
 export function verifyDefault(target: Pick<DeployTarget, 'type' | 'config'> | undefined): VerifyDefault | null {

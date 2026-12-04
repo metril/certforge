@@ -21,10 +21,10 @@ func registryCodes(reg *targets.Registry) []string {
 
 // TestProductRegistriesHaveNoTestTypes guards the server and agent
 // registries against ever holding a targetstest type: exactly {authentik,
-// glkvm, pfsense, pikvm, routeros, ssh, traefik, truenas, vault-kv} and {traefik}, respectively.
+// glkvm, pfsense, pikvm, rest, routeros, ssh, traefik, truenas, vault-kv} and {traefik}, respectively.
 func TestProductRegistriesHaveNoTestTypes(t *testing.T) {
-	if got := registryCodes(newTargetsRegistry(nil)); len(got) != 9 || got[0] != "authentik" || got[1] != "glkvm" || got[2] != "pfsense" || got[3] != "pikvm" || got[4] != "routeros" || got[5] != "ssh" || got[6] != "traefik" || got[7] != "truenas" || got[8] != "vault-kv" {
-		t.Fatalf("server registry codes = %v, want [authentik glkvm pfsense pikvm routeros ssh traefik truenas vault-kv]", got)
+	if got := registryCodes(newTargetsRegistry(nil)); len(got) != 10 || got[0] != "authentik" || got[1] != "glkvm" || got[2] != "pfsense" || got[3] != "pikvm" || got[4] != "rest" || got[5] != "routeros" || got[6] != "ssh" || got[7] != "traefik" || got[8] != "truenas" || got[9] != "vault-kv" {
+		t.Fatalf("server registry codes = %v, want [authentik glkvm pfsense pikvm rest routeros ssh traefik truenas vault-kv]", got)
 	}
 	if got := registryCodes(agent.NewTargetsRegistry()); len(got) != 1 || got[0] != "traefik" {
 		t.Fatalf("agent registry codes = %v, want [traefik]", got)
@@ -59,6 +59,7 @@ func TestRegistryModesMatrix(t *testing.T) {
 		{"pikvm", targets.Server, targets.Always},
 		{"pfsense", targets.Server, targets.Always},
 		{"routeros", targets.Server, targets.Always},
+		{"rest", targets.Server, targets.Always},
 		{"traefik", targets.Agent, targets.Always},
 		{"truenas", targets.Server, targets.Always},
 		{"vault-kv", targets.Server, targets.Optional},
@@ -86,7 +87,7 @@ func TestMetaDeployTargetAttrs(t *testing.T) {
 	targets.AddToMeta(reg, metaReg)
 
 	entries := metaReg.List(meta.KindDeployTarget)
-	if len(entries) != 9 {
+	if len(entries) != 10 {
 		t.Fatalf("entries = %+v", entries)
 	}
 	byCode := map[string]meta.Entry{}

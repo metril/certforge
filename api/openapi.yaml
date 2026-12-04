@@ -5141,8 +5141,8 @@ components:
         value: {type: string, description: The stored plaintext value.}
     DeployTargetType:
       type: string
-      enum: [traefik, vault-kv, authentik, pfsense, truenas, routeros, ssh, pikvm, glkvm]
-      description: Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action).
+      enum: [traefik, vault-kv, authentik, pfsense, truenas, routeros, ssh, pikvm, glkvm, rest]
+      description: Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action). rest is a generic server-run target that drives any HTTPS API through configured steps (log in, upload, verify) with templated variables.
     RunsOn:
       type: string
       enum: [agent, server]

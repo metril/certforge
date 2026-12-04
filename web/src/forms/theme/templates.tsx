@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { isWideField } from '../uiSchema';
 import { IconButton } from '@/components/IconButton';
+import { RestStep, StepCard, StepCards } from './arrayTemplates';
 
 // B5: RJSF's own SchemaField consumes a field's `ui:classNames` before it
 // ever reaches that field's `uiSchema` prop further down (its comment: "Don't
@@ -147,6 +148,8 @@ export const templates: Partial<Omit<TemplatesType, 'ButtonTemplates'>> & { Butt
   DescriptionFieldTemplate: () => null,
   TitleFieldTemplate: () => null,
   ErrorListTemplate: () => null,
+  // Picked by name from the REST steps' uiSchema (`ui:ArrayFieldTemplate: 'StepCards'`, ...).
+  ...({ StepCards, StepCard, RestStep } as unknown as Record<string, never>),
   ButtonTemplates: {
     SubmitButton: () => null,
     AddButton: iconButton('Add item', Plus),

@@ -4796,10 +4796,10 @@ export interface components {
             value: string;
         };
         /**
-         * @description Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action).
+         * @description Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action). rest is a generic server-run target that drives any HTTPS API through configured steps (log in, upload, verify) with templated variables.
          * @enum {string}
          */
-        DeployTargetType: "traefik" | "vault-kv" | "authentik" | "pfsense" | "truenas" | "routeros" | "ssh" | "pikvm" | "glkvm";
+        DeployTargetType: "traefik" | "vault-kv" | "authentik" | "pfsense" | "truenas" | "routeros" | "ssh" | "pikvm" | "glkvm" | "rest";
         /**
          * @description Where the target (and its grants) run — an enrolled agent, or this server (a server-side deploy target such as vault-kv).
          * @enum {string}

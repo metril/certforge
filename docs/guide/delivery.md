@@ -13,6 +13,7 @@ Three target types ship with CertForge:
 | pfSense Plus (`pfsense`) | The server | Always sent |
 | TrueNAS SCALE (`truenas`) | The server | Always sent |
 | MikroTik RouterOS (`routeros`) | The server | Always sent |
+| REST API (`rest`) | The server | Always sent |
 
 ## Before you start
 
@@ -26,7 +27,7 @@ Three target types ship with CertForge:
 1. Open **Delivery → Deploy targets** and select **Add target**.
 2. Enter a **Name**.
 3. Pick a **Type**. Each choice carries a chip for where it runs.
-4. For SSH, pfSense Plus, TrueNAS SCALE, MikroTik RouterOS and Authentik, pick a **Credential**: **Enter manually**, or a [saved credential](#saved-credentials) of a kind the type accepts.
+4. For SSH, pfSense Plus, TrueNAS SCALE, MikroTik RouterOS, Authentik and REST API, pick a **Credential**: **Enter manually**, or a [saved credential](#saved-credentials) of a kind the type accepts.
 5. Fill in the **Settings** the type shows. The fields are listed under [Traefik](#traefik) and [Vault KV](#vault-kv).
 6. Select **Save**.
 
@@ -308,6 +309,156 @@ A RouterOS target installs a certificate on RouterOS 7.x. It runs on the server.
 
 Each deploy checks whether the router already holds the certificate by fingerprint. If not, it uploads `cf-<id>.crt` and `cf-<id>.key`, imports them, renames the certificate and removes the uploaded files. It then binds the certificate to each chosen service and removes older certificates named `<prefix>-<fingerprint>`. Cleanup failures are reported as warnings. Binding `www-ssl` restarts the REST service, so a deploy to a router you reach through that service may drop its own connection after the last step.
 
+## REST API
+
+A REST API target drives any HTTP API through an ordered list of steps: log in, upload the certificate, check that it took. Use it for a device or service with no dedicated target type. It runs on the server, so its grants have no client, and it always receives the private key.
+
+| Field | What it does | Default |
+|---|---|---|
+| **URL** (`url`) | The `https` base URL of the API, with no credentials, query or fragment. Step paths are joined to it. | None |
+| **Username** (`username`) | Available to steps as `{{username}}`. | None |
+| **Secret** (`secret`) | A token or password, available as `{{secret}}`. Stored encrypted. | None |
+| **Headers** (`headers`) | Sent on every step. Values may use `{{username}}`, `{{secret}}` and `{{cert.*}}` (not the multi-line ones). `Host`, `Content-Length`, `Transfer-Encoding` and `Cookie` are not allowed. | None |
+| **Steps** (`steps`) | 1 to 10 steps, run in order. | None |
+| **CA certificate** (`caPem`) | PEM to trust for the API's TLS certificate, on top of the system roots. | None |
+| **Timeout** (`timeoutSeconds`) | Seconds per request, 5 to 120. | 30 |
+
+### Steps
+
+Each step is one request. Its fields are `name` (up to 80 characters), `role`, `method` (`GET`, `POST`, `PUT`, `PATCH` or `DELETE`), `path`, and optionally `query`, `headers`, `bodyType` with its body fields, `expectedStatus`, `successPointer` and `extract`. A `path` starts with a single `/` and has no query, fragment, space or `.` segments; put query values in `query`. A step's `role` is one of:
+
+| Role | What it is for |
+|---|---|
+| `call` | A plain request, such as logging in. It runs wherever it sits in the list. |
+| `deploy` | The request that uploads the certificate. The only role that may use `{{cert.key}}`. At least one is required. |
+| `check` | Reads back the installed certificate. It needs `certificatePointer` (a JSON pointer to a PEM) or `fingerprintPointer` (a pointer to a SHA-256 or SHA-1 fingerprint). A check step must come after the last deploy step. |
+
+A response passes when its status is in `expectedStatus` (`min` to `max`, default 200 to 299) and, if set, the boolean at `successPointer` is `true`.
+
+**Flow.**
+
+1. Steps run in order. Check steps before the first deploy step are a pre-check: if every one of them shows the certificate already installed, the deploy is skipped and the result is **unchanged**. A pre-check that fails or returns nothing usable just means the deploy runs.
+2. The deploy runs. If a deploy step's connection is reset (the service restarted to load the certificate), CertForge skips the remaining non-check steps and moves on to the check.
+3. Each check step after the deploy is polled up to 5 times, 3 seconds apart. The deploy fails if the installed certificate never matches.
+
+### Body types
+
+| `bodyType` | Fields | Sent as |
+|---|---|---|
+| `none` | None | No body. |
+| `json` | `body`, which must be valid JSON | `application/json`. |
+| `form` | `form`, a map of field to value | `application/x-www-form-urlencoded`. |
+| `multipart` | `parts`, each with `name`, `value`, and optionally `filename` and `contentType` | `multipart/form-data`. A part with a `filename` is sent as a file and defaults to `application/octet-stream`. |
+| `raw` | `body`, sent as is | No `Content-Type` unless you set one in `headers`. |
+
+Fields that do not belong to the step's role or body type are ignored.
+
+### Extract and cookies
+
+`extract` maps a variable name to a place in the response: `{"token": {"from": "json", "path": "/data/token"}}`. `from` is `json` (a JSON pointer to a string, number or boolean), `header` (a header name) or `cookie` (a cookie name). The value is used by later steps as `{{var.token}}`. A step cannot use its own extractions, and the step fails if a value is missing. Cookies the API sets are kept for the rest of the deploy and sent back automatically, so a session cookie needs no extract. The jar is not shared between deploys.
+
+### Variables
+
+| Variable | Value |
+|---|---|
+| `{{username}}`, `{{secret}}` | The target's username and secret. |
+| `{{var.NAME}}` | A value an earlier step extracted. |
+| `{{cert.name}}` | The certificate's name. |
+| `{{cert.fingerprint}}` | SHA-256 of the leaf, lowercase hex. |
+| `{{cert.notAfter}}` | Expiry, RFC 3339 in UTC. |
+| `{{cert.leaf}}`, `{{cert.chain}}`, `{{cert.fullchain}}` | PEM, multi-line. |
+| `{{cert.key}}` | The private key PEM, multi-line. |
+
+Where they are allowed:
+
+- `{{cert.key}}` only in a `deploy` step's `body`, `form` values and `parts` values.
+- `{{var.NAME}}` only after the step that extracts it. The global `headers` cannot use it.
+- The multi-line variables (`cert.leaf`, `cert.chain`, `cert.fullchain`, `cert.key`) are refused in headers, `query`, `path` and part filenames.
+- A variable with no value fails the step. Saving fails on an unknown name.
+
+Each value is encoded for where it lands: URL-escaped in a `path` segment, `query` and `form`, inserted into JSON string values only (so the body stays valid JSON), and verbatim in raw bodies and multipart values. Header values are verbatim but a line break is rejected.
+
+### Security
+
+- The URL must be `https`. Redirects are not followed.
+- The private key and secret are redacted from errors. A deploy step's response never appears in an error or log; other steps show up to 200 characters of the response, redacted.
+- Responses are read up to 1 MiB.
+- Verification cannot be switched off. For a device with a private-CA or self-signed certificate, put its certificate in **CA certificate**.
+
+### Examples
+
+These are starting points. Match the paths and field names to your device's API.
+
+**Kiosk Satellite** (Android kiosk app). The response pointers have not been checked against a live device; confirm them against its real replies before relying on the check.
+
+```json
+{
+  "url": "https://kiosk.example.net:2323",
+  "secret": "<admin password>",
+  "steps": [
+    {"name": "Check", "role": "check", "method": "GET", "path": "/api/commands/tlsCertificate",
+     "certificatePointer": "/certificate"},
+    {"name": "Log in", "role": "call", "method": "POST", "path": "/api/login",
+     "bodyType": "json", "body": "{\"password\": \"{{secret}}\"}",
+     "extract": {"token": {"from": "json", "path": "/token"}}},
+    {"name": "Import", "role": "deploy", "method": "POST", "path": "/api/commands/importTlsCertificate",
+     "headers": {"Authorization": "Bearer {{var.token}}"},
+     "bodyType": "json", "body": "{\"certificate\": \"{{cert.fullchain}}\", \"privateKey\": \"{{cert.key}}\"}"},
+    {"name": "Verify", "role": "check", "method": "GET", "path": "/api/commands/tlsCertificate",
+     "headers": {"Authorization": "Bearer {{var.token}}"},
+     "certificatePointer": "/certificate"}
+  ]
+}
+```
+
+The first check runs before the login, so it normally fails and the deploy proceeds. Remove it if the API needs the token to read the certificate.
+
+**Proxmox VE** (not verified on a device). Use an API token (`root@pam!certforge`) as the **Username** and its value as the **Secret**.
+
+```json
+{
+  "url": "https://pve.example.net:8006",
+  "headers": {"Authorization": "PVEAPIToken={{username}}={{secret}}"},
+  "steps": [
+    {"name": "Upload", "role": "deploy", "method": "POST", "path": "/api2/json/nodes/pve/certificates/custom",
+     "bodyType": "form",
+     "form": {"certificates": "{{cert.fullchain}}", "key": "{{cert.key}}", "force": "1", "restart": "1"}},
+    {"name": "Verify", "role": "check", "method": "GET", "path": "/api2/json/nodes/pve/certificates/info",
+     "fingerprintPointer": "/data/0/fingerprint"}
+  ]
+}
+```
+
+**Synology DSM** (not verified on a device). Log in for a session id, then upload with a multipart request.
+
+```json
+{
+  "url": "https://nas.example.net:5001",
+  "username": "certforge",
+  "secret": "<password>",
+  "steps": [
+    {"name": "Log in", "role": "call", "method": "GET", "path": "/webapi/auth.cgi",
+     "query": {"api": "SYNO.API.Auth", "version": "6", "method": "login",
+               "account": "{{username}}", "passwd": "{{secret}}", "format": "sid"},
+     "successPointer": "/success",
+     "extract": {"sid": {"from": "json", "path": "/data/sid"}}},
+    {"name": "Import", "role": "deploy", "method": "POST", "path": "/webapi/entry.cgi",
+     "query": {"api": "SYNO.Core.Certificate", "method": "import", "version": "1", "_sid": "{{var.sid}}"},
+     "bodyType": "multipart",
+     "parts": [
+       {"name": "key", "value": "{{cert.key}}", "filename": "privkey.pem"},
+       {"name": "cert", "value": "{{cert.leaf}}", "filename": "cert.pem"},
+       {"name": "inter_cert", "value": "{{cert.chain}}", "filename": "chain.pem"},
+       {"name": "id", "value": ""},
+       {"name": "desc", "value": "{{cert.name}}"}
+     ],
+     "successPointer": "/success"}
+  ]
+}
+```
+
+Add a `check` step with a `fingerprintPointer` for the device's certificate list once you know the response shape.
+
 ## Grant a certificate to a server target
 
 A server target has no client, so you grant from the target.
@@ -453,9 +604,9 @@ A saved credential holds a login once so many targets can use it. When the same 
 | Kind | Fields | Accepted by |
 |---|---|---|
 | SSH | Username, plus a password, a private key (pasted or uploaded) with its key passphrase if protected, or both. Keys are checked on save | SSH, PiKVM, GL.iNet Comet KVM |
-| Password | Username and password | SSH, PiKVM, GL.iNet Comet KVM, pfSense Plus, MikroTik RouterOS |
+| Password | Username and password | SSH, PiKVM, GL.iNet Comet KVM, pfSense Plus, MikroTik RouterOS, REST API |
 | API key | API key, optional username | TrueNAS SCALE |
-| Token | Token | Authentik |
+| Token | Token | Authentik, REST API |
 
 In a target, pick the credential under **Credential**. The fields it supplies are hidden and come from the credential at deploy time. Attaching a credential removes the target's own stored secrets. Pick **Enter manually** to detach it and type the login again. A target's detail sheet links to the credential it uses.
 
@@ -486,7 +637,7 @@ Agent-run targets may always use loopback and link-local addresses. The setting 
 
 ## Trusting a private CA
 
-Some forms have a CA certificate field for a server whose HTTPS certificate does not chain to a public root: pfSense, TrueNAS, RouterOS and Authentik targets, AD CS and custom ACME CAs, Vault, and ntfy, Home Assistant and webhook channels. The field holds one or more PEM certificates, added to the system roots. Each way below adds the certificates the field does not already hold, so a root and an intermediate can come from different places. Clear the field to start over.
+Some forms have a CA certificate field for a server whose HTTPS certificate does not chain to a public root: pfSense, TrueNAS, RouterOS, Authentik and REST API targets, AD CS and custom ACME CAs, Vault, and ntfy, Home Assistant and webhook channels. The field holds one or more PEM certificates, added to the system roots. Each way below adds the certificates the field does not already hold, so a root and an intermediate can come from different places. Clear the field to start over.
 
 - **Paste** the PEM text. The summary under the field lists each certificate's common name and expiry, and warns about text that is not a certificate. The server checks the field again on save.
 - **Upload** a `.pem`, `.crt`, `.cer` or `.der` file. A DER file is converted to PEM in the browser.

@@ -29,7 +29,24 @@ function isSshFileList(p: Prop): boolean {
 // HeadersField (name/value rows) instead of RJSF's default per-property
 // ObjectField, which has no way to add or name a property at all.
 function isHeaderMap(p: Prop): boolean {
-  return p.type === 'object' && !p.properties && (typeof p.patternProperties === 'object' || typeof p.additionalProperties === 'object');
+  if (p.type !== 'object' || p.properties) return false;
+  if (typeof p.patternProperties === 'object') return true;
+  const ap = p.additionalProperties;
+  return typeof ap === 'object' && ap.type === 'string';
+}
+
+// The REST target's `extract`: a map of name -> {from, path}.
+function isExtractMap(p: Prop): boolean {
+  const ap = p.additionalProperties;
+  if (p.type !== 'object' || p.properties || typeof ap !== 'object' || typeof ap.properties !== 'object') return false;
+  return 'from' in ap.properties && 'path' in ap.properties;
+}
+
+// The REST target's `steps`: an array of {role, method, path, ...} objects.
+function isStepList(p: Prop): boolean {
+  const items = p.items;
+  if (p.type !== 'array' || typeof items !== 'object' || Array.isArray(items) || typeof items.properties !== 'object') return false;
+  return ['role', 'method', 'path'].every((k) => k in items.properties!);
 }
 
 // The field a CA bundle's Fetch prefills its server from: the provider's own
@@ -84,6 +101,86 @@ function isMonoKey(key: string, p: Prop): boolean {
   return p.type === 'string' && (p.format === 'uri' || MONO_KEY.test(key));
 }
 
+// x-order -> ui:order, keeping only present names and letting '*' catch the rest.
+function orderOf(schema: RJSFSchema): string[] | undefined {
+  const order = (schema as { 'x-order'?: unknown })['x-order'];
+  if (!Array.isArray(order)) return undefined;
+  const present = new Set(Object.keys(schema.properties ?? {}));
+  const keys = order.filter((k): k is string => typeof k === 'string' && present.has(k));
+  return keys.length > 0 ? [...keys, '*'] : undefined;
+}
+
+function addLabelOf(key: string): string | undefined {
+  return { query: 'Add parameter', form: 'Add field' }[key];
+}
+
+/**
+ * The uiSchema entry for one property, at any depth. Secret routing and
+ * serverPath hiding only apply at depth 0 (a nested object is a structured
+ * value, not a credential); every other rule applies everywhere, and an
+ * object with `properties` (or an array of them) recurses.
+ */
+function uiFor(key: string, p: Prop, parent: RJSFSchema, depth: number, stored: Set<string>, parentKey: string | undefined): UiSchema | undefined {
+  if (depth === 0 && p.serverPath === true) return { 'ui:widget': 'hidden' };
+  const base: Record<string, unknown> = {};
+  if (typeof p.title !== 'string' || p.title === '') base['ui:title'] = humanize(key);
+  const example = Array.isArray(p.examples) && typeof p.examples[0] === 'string' ? p.examples[0] : undefined;
+  if (example) base['ui:placeholder'] = example;
+  else if (typeof p.default === 'string' && p.default !== '') base['ui:placeholder'] = p.default;
+
+  const siblings = props(parent);
+  if (depth === 0 && p.secret === true) {
+    return { ...base, 'ui:widget': 'secret', 'ui:options': { stored: stored.has(key), ...(p.format === 'private-key' ? { multiline: true } : {}) } };
+  }
+  if (p.type === 'string' && p.format === 'pem-bundle') {
+    const urlKey = urlKeyOf(parent);
+    return { ...base, 'ui:widget': 'caBundle', ...(urlKey ? { 'ui:options': { urlKey } } : {}) };
+  }
+  if (p.type === 'string' && p.format === 'ssh-host-key') {
+    const has = (k: string) => key !== k && siblings.some(([n]) => n === k);
+    const hostKey = ['host', 'url'].find(has);
+    const portKey = ['port', 'sshPort'].find(has);
+    return { ...base, 'ui:widget': 'sshHostKey', 'ui:options': { ...(hostKey ? { hostKey } : {}), ...(portKey ? { portKey } : {}) } };
+  }
+  if (p.type === 'string' && (p.format === 'textarea' || (p.maxLength ?? 0) > 200)) return { ...base, 'ui:widget': 'textarea' };
+  if (isSshFileList(p)) return { ...base, 'ui:field': 'sshFiles', 'ui:hideError': true };
+  if (isStepList(p)) {
+    // Template names (resolved via registry.templates), not components; UiSchema types them as components.
+    const items: Record<string, unknown> = { ...uiForObject(p.items as RJSFSchema, depth + 1, stored, key, {}), 'ui:ObjectFieldTemplate': 'RestStep' };
+    return { ...base, 'ui:ArrayFieldTemplate': 'StepCards', 'ui:ArrayFieldItemTemplate': 'StepCard', items } as unknown as UiSchema;
+  }
+  if (isPlainStringArray(p)) return { ...base, 'ui:field': 'listArray' };
+  if (isExtractMap(p)) return { ...base, 'ui:field': 'restExtract' };
+  if (isHeaderMap(p)) {
+    const addLabel = addLabelOf(key);
+    const caseSensitive = key === 'query' || key === 'form';
+    const opts = { ...(addLabel ? { addLabel } : {}), ...(caseSensitive ? { caseSensitive } : {}) };
+    return { ...base, 'ui:field': 'headers', ...(Object.keys(opts).length > 0 ? { 'ui:options': opts } : {}) };
+  }
+  if (parentKey === 'keys' && p.type === 'string') return { ...base, 'ui:options': { mono: true } };
+  if (isMonoKey(key, p)) return { ...base, 'ui:options': { mono: true } };
+  if (p.type === 'object' && typeof p.properties === 'object') {
+    if (key === 'expectedStatus') base['ui:classNames'] = 'grid gap-3 sm:grid-cols-2';
+    return uiForObject(p, depth + 1, stored, key, base);
+  }
+  if (p.type === 'array' && typeof p.items === 'object' && !Array.isArray(p.items) && typeof p.items.properties === 'object') {
+    const items = uiForObject(p.items, depth + 1, stored, key, {});
+    return Object.keys(items).length > 0 ? { ...base, items } : Object.keys(base).length > 0 ? base : undefined;
+  }
+  return Object.keys(base).length > 0 ? base : undefined;
+}
+
+function uiForObject(schema: RJSFSchema, depth: number, stored: Set<string>, key: string, base: Record<string, unknown>): UiSchema {
+  const out: UiSchema = { ...base };
+  const order = orderOf(schema);
+  if (order) out['ui:order'] = order;
+  for (const [k, sub] of props(schema)) {
+    const entry = uiFor(k, sub, schema, depth, stored, key);
+    if (entry) out[k] = entry;
+  }
+  return out;
+}
+
 /**
  * Builds the uiSchema for a provider config form: routes `secret: true`
  * fields to the secret widget with their own stored flag (controller
@@ -102,54 +199,11 @@ export function buildUiSchema(schema: RJSFSchema, opts: { storedSecrets?: string
   // The API sends `properties` alphabetized (Go map) plus `x-order` with the
   // author's order; RJSF rejects names absent from the schema (e.g. fields a
   // saved credential hides), so keep only present ones and let '*' catch the rest.
-  const order = (schema as { 'x-order'?: unknown })['x-order'];
-  if (Array.isArray(order)) {
-    const present = new Set(Object.keys(schema.properties ?? {}));
-    const keys = order.filter((k): k is string => typeof k === 'string' && present.has(k));
-    if (keys.length > 0) ui['ui:order'] = [...keys, '*'];
-  }
+  const rootOrder = orderOf(schema);
+  if (rootOrder) ui['ui:order'] = rootOrder;
   for (const [key, p] of props(schema)) {
-    if (p.serverPath === true) {
-      ui[key] = { 'ui:widget': 'hidden' };
-      continue;
-    }
-    const base: Record<string, unknown> = {};
-    if (typeof p.title !== 'string' || p.title === '') base['ui:title'] = humanize(key);
-    const example = Array.isArray(p.examples) && typeof p.examples[0] === 'string' ? p.examples[0] : undefined;
-    if (example) base['ui:placeholder'] = example;
-    else if (typeof p.default === 'string' && p.default !== '') base['ui:placeholder'] = p.default;
-
-    if (p.secret === true) {
-      ui[key] = { ...base, 'ui:widget': 'secret', 'ui:options': { stored: stored.has(key), ...(p.format === 'private-key' ? { multiline: true } : {}) } };
-    } else if (p.type === 'string' && p.format === 'pem-bundle') {
-      const urlKey = urlKeyOf(schema);
-      ui[key] = { ...base, 'ui:widget': 'caBundle', ...(urlKey ? { 'ui:options': { urlKey } } : {}) };
-    } else if (p.type === 'string' && p.format === 'ssh-host-key') {
-      const has = (k: string) => key !== k && props(schema).some(([n]) => n === k);
-      const hostKey = ['host', 'url'].find(has);
-      const portKey = ['port', 'sshPort'].find(has);
-      ui[key] = { ...base, 'ui:widget': 'sshHostKey', 'ui:options': { ...(hostKey ? { hostKey } : {}), ...(portKey ? { portKey } : {}) } };
-    } else if (p.type === 'string' && (p.format === 'textarea' || (p.maxLength ?? 0) > 200)) {
-      ui[key] = { ...base, 'ui:widget': 'textarea' };
-    } else if (isSshFileList(p)) {
-      ui[key] = { ...base, 'ui:field': 'sshFiles', 'ui:hideError': true };
-    } else if (isPlainStringArray(p)) {
-      ui[key] = { ...base, 'ui:field': 'listArray' };
-    } else if (isHeaderMap(p)) {
-      ui[key] = { ...base, 'ui:field': 'headers' };
-    } else if (isMonoKey(key, p)) {
-      ui[key] = { ...base, 'ui:options': { mono: true } };
-    } else if (key === 'keys' && p.type === 'object' && typeof p.properties === 'object') {
-      const nested: UiSchema = { ...base };
-      for (const [subKey, subRaw] of Object.entries(p.properties)) {
-        if (typeof subRaw === 'object' && subRaw !== null && (subRaw as Prop).type === 'string') {
-          nested[subKey] = { 'ui:options': { mono: true } };
-        }
-      }
-      ui[key] = nested;
-    } else if (Object.keys(base).length > 0) {
-      ui[key] = base;
-    }
+    const entry = uiFor(key, p, schema, 0, stored, undefined);
+    if (entry) ui[key] = entry;
   }
   return ui;
 }
