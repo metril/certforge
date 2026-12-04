@@ -489,7 +489,13 @@ func TestRESTParse(t *testing.T) {
 		},
 		"empty multipart": func(c map[string]any) { step(c, 1)["bodyType"] = "multipart"; step(c, 1)["parts"] = []any{} },
 		"unknown field":   func(c map[string]any) { c["insecureSkipVerify"] = true },
-		"timeout":         func(c map[string]any) { c["timeoutSeconds"] = 1 },
+		"pem in header":   func(c map[string]any) { step(c, 0)["headers"] = map[string]any{"X": "{{cert.leaf}}"} },
+		"pem in query":    func(c map[string]any) { step(c, 0)["query"] = map[string]any{"x": "{{cert.fullchain}}"} },
+		"pem in filename": func(c map[string]any) {
+			step(c, 1)["bodyType"] = "multipart"
+			step(c, 1)["parts"] = []any{map[string]any{"name": "k", "value": "x", "filename": "{{cert.chain}}"}}
+		},
+		"timeout": func(c map[string]any) { c["timeoutSeconds"] = 1 },
 	}
 	for name, m := range mut {
 		c := good()
@@ -531,5 +537,72 @@ func TestRESTRegistryShape(t *testing.T) {
 	}
 	if (REST{}).Type() != "rest" || (REST{}).RunsOn() != targets.Server {
 		t.Fatal("bad identity")
+	}
+}
+
+func TestRESTLiteralQueryAndFormEncoded(t *testing.T) {
+	f := &restFake{h: func(w http.ResponseWriter, r *http.Request, body string) { jsonOut(w, `{"fp":"x"}`) }}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	cfg := map[string]any{"steps": []any{
+		map[string]any{"name": "d", "role": "deploy", "method": "POST", "path": "/d", "bodyType": "form",
+			"query": map[string]any{"q": "a&b=c+d#e f"}, "form": map[string]any{"k": "x&y=z+1 2"}},
+		map[string]any{"name": "v", "role": "check", "method": "GET", "path": "/v", "fingerprintPointer": "/fp"},
+	}}
+	m, _ := akMaterial(t)
+	_, _ = restTarget().Deploy(context.Background(), restReq(t, srv.URL, cfg, m))
+	c := f.calls[0]
+	q, _ := url.ParseQuery(c.RawQuery)
+	fv, _ := url.ParseQuery(c.Body)
+	if len(q) != 1 || q.Get("q") != "a&b=c+d#e f" || len(fv) != 1 || fv.Get("k") != "x&y=z+1 2" {
+		t.Fatalf("query=%q body=%q", c.RawQuery, c.Body)
+	}
+}
+
+func TestRESTPreCheckFailureStillDeploys(t *testing.T) {
+	installed := ""
+	f := &restFake{h: func(w http.ResponseWriter, r *http.Request, body string) {
+		if r.Method == "POST" {
+			var b map[string]string
+			_ = json.Unmarshal([]byte(body), &b)
+			installed = restFP(t, b["certificate"])
+			jsonOut(w, `{"ok":true}`)
+			return
+		}
+		if installed == "" {
+			w.WriteHeader(404)
+			return
+		}
+		jsonOut(w, `{"data":{"fingerprint":"`+installed+`"}}`)
+	}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	cfg := kioskCfg()
+	cfg["headers"] = map[string]any{}
+	m, _ := akMaterial(t)
+	res, err := restTarget().Deploy(context.Background(), restReq(t, srv.URL, cfg, m))
+	if err != nil || res.Detail != "deployed" {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+}
+
+func TestRESTSnippetRedactsBeforeTruncating(t *testing.T) {
+	// The secret straddles the 200-byte cut.
+	pad := strings.Repeat("x", restErrCap-5)
+	f := &restFake{h: func(w http.ResponseWriter, r *http.Request, body string) {
+		w.WriteHeader(500)
+		_, _ = io.WriteString(w, pad+restSecret+"tail")
+	}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	cfg := kioskCfg()
+	cfg["headers"] = map[string]any{}
+	step := cfg["steps"].([]any)[0].(map[string]any)
+	step["role"] = "call"
+	cfg["steps"] = append([]any{step}, cfg["steps"].([]any)[1:]...)
+	m, _ := akMaterial(t)
+	_, err := restTarget().Deploy(context.Background(), restReq(t, srv.URL, cfg, m))
+	if err == nil || strings.Contains(err.Error(), restSecret[:4]) {
+		t.Fatalf("err = %v", err)
 	}
 }

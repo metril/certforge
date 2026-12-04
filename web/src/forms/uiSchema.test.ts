@@ -154,3 +154,53 @@ it('routes an array of {path, content, mode} objects to the sshFiles field; plai
   expect(ui.files).toMatchObject({ 'ui:field': 'sshFiles' });
   expect(ui.tags).toMatchObject({ 'ui:field': 'listArray' });
 });
+
+// REST target: nested step objects get the same routing as top-level fields.
+const restLike = {
+  type: 'object',
+  'x-order': ['url', 'headers', 'steps'],
+  properties: {
+    url: { type: 'string', format: 'uri', title: 'URL' },
+    headers: { type: 'object', title: 'Headers', additionalProperties: { type: 'string' } },
+    steps: {
+      type: 'array',
+      title: 'Steps',
+      items: {
+        type: 'object',
+        'x-order': ['name', 'method', 'path', 'query', 'body', 'extract', 'token'],
+        properties: {
+          name: { type: 'string', title: 'Name' },
+          method: { type: 'string', title: 'Method', enum: ['GET', 'POST'] },
+          role: { type: 'string', title: 'Role', enum: ['call', 'deploy', 'check'] },
+          path: { type: 'string', title: 'Path' },
+          query: { type: 'object', title: 'Query', additionalProperties: { type: 'string' } },
+          body: { type: 'string', format: 'textarea', title: 'Body' },
+          token: { type: 'string', secret: true, title: 'Token' },
+          extract: {
+            type: 'object',
+            title: 'Extract',
+            additionalProperties: { type: 'object', properties: { from: { type: 'string' }, path: { type: 'string' } } },
+          },
+        },
+      },
+    },
+  },
+} as unknown as RJSFSchema;
+
+it('recurses into array items: nested textarea, string maps, extract map, order and secrets', () => {
+  const ui = buildUiSchema(restLike);
+  const items = ui.steps.items;
+  expect(items.body).toMatchObject({ 'ui:widget': 'textarea' });
+  expect(items.query).toMatchObject({ 'ui:field': 'headers', 'ui:options': { addLabel: 'Add parameter', caseSensitive: true } });
+  expect(items.extract).toMatchObject({ 'ui:field': 'restExtract' });
+  expect(items['ui:order']).toEqual(['name', 'method', 'path', 'query', 'body', 'extract', 'token', '*']);
+  expect(items.token).toBeUndefined();
+  expect(ui.headers).toEqual({ 'ui:field': 'headers' });
+  expect(ui.url).toEqual({ 'ui:options': { mono: true } });
+});
+
+it('routes a step list to the card templates', () => {
+  const ui = buildUiSchema(restLike);
+  expect(ui.steps).toMatchObject({ 'ui:ArrayFieldTemplate': 'StepCards', 'ui:ArrayFieldItemTemplate': 'StepCard' });
+  expect(ui.steps.items['ui:ObjectFieldTemplate']).toBe('RestStep');
+});

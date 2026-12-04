@@ -248,6 +248,19 @@ func restRefs(field string, refs []string, defined map[string]bool, allowKey boo
 	return nil
 }
 
+// restSingleLine rejects references to multi-line values (PEM) in fields that
+// cannot carry them.
+func restSingleLine(field, s string) error {
+	refs, _ := tmplRefs(s)
+	for _, r := range refs {
+		switch r {
+		case "cert.fullchain", "cert.chain", "cert.leaf", "cert.key":
+			return restErr(field, fmt.Sprintf("{{%s}} is multi-line and cannot be used here", r))
+		}
+	}
+	return nil
+}
+
 func restCheckStr(field, s string, defined map[string]bool, allowKey bool) error {
 	refs, err := tmplRefs(s)
 	if err != nil {
@@ -263,6 +276,9 @@ func restCheckHeaders(field string, h map[string]string, defined map[string]bool
 		}
 		if strings.ContainsAny(v, "\r\n") {
 			return restErr(field, "header values cannot contain line breaks")
+		}
+		if err := restSingleLine(field, v); err != nil {
+			return err
 		}
 		if err := restCheckStr(field, v, defined, allowKey); err != nil {
 			return err
@@ -303,6 +319,9 @@ func restCheckSteps(steps []RESTStep) error {
 		for k, v := range s.Query {
 			if k == "" {
 				return restErr(f+".query", "empty query name")
+			}
+			if err := restSingleLine(f+".query", v); err != nil {
+				return err
 			}
 			if err := restCheckStr(f+".query", v, defined, false); err != nil {
 				return err
@@ -347,6 +366,9 @@ func restCheckSteps(steps []RESTStep) error {
 					return restErr(f+".parts", fmt.Sprintf("part name %q is not allowed", p.Name))
 				}
 				if err := restCheckStr(f+".parts", p.Value, defined, allowKey); err != nil {
+					return err
+				}
+				if err := restSingleLine(f+".parts", p.Filename); err != nil {
 					return err
 				}
 				if err := restCheckStr(f+".parts", p.Filename, defined, false); err != nil {
@@ -595,7 +617,10 @@ func (t REST) Deploy(ctx context.Context, req targets.Request) (targets.Result, 
 				pre++
 				resp, _, err := r.do(ctx, s)
 				if err != nil {
-					return r.fail(fmt.Errorf("step %q: %w", s.Name, err))
+					if ctx.Err() != nil {
+						return r.fail(ctx.Err())
+					}
+					continue // no usable answer: the deploy must run
 				}
 				// An unusable response (no certificate yet, odd format) just
 				// means the deploy must run; the post-deploy check decides.
@@ -704,11 +729,11 @@ func (r *restRun) build(ctx context.Context, s RESTStep) (*http.Request, error) 
 	if len(s.Query) > 0 {
 		var q []string
 		for _, k := range sortedKeys(s.Query) {
-			v, err := r.expand(s.Query[k], encURL, false)
+			v, err := r.expand(s.Query[k], encRaw, false)
 			if err != nil {
 				return nil, err
 			}
-			q = append(q, url.QueryEscape(k)+"="+v)
+			q = append(q, url.QueryEscape(k)+"="+url.QueryEscape(v))
 		}
 		u += "?" + strings.Join(q, "&")
 	}
@@ -730,11 +755,11 @@ func (r *restRun) build(ctx context.Context, s RESTStep) (*http.Request, error) 
 	case "form":
 		var f []string
 		for _, k := range sortedKeys(s.Form) {
-			v, err := r.expand(s.Form[k], encURL, allowKey)
+			v, err := r.expand(s.Form[k], encRaw, allowKey)
 			if err != nil {
 				return nil, err
 			}
-			f = append(f, url.QueryEscape(k)+"="+v)
+			f = append(f, url.QueryEscape(k)+"="+url.QueryEscape(v))
 		}
 		body, ctype = []byte(strings.Join(f, "&")), "application/x-www-form-urlencoded"
 	case "multipart":
@@ -830,16 +855,14 @@ func (r *restRun) do(ctx context.Context, s RESTStep) (*restResp, bool, error) {
 		if s.Role == "deploy" {
 			return "" // a deploy response never enters an error
 		}
-		sn := b
-		if len(sn) > restErrCap {
-			sn = sn[:restErrCap]
-		}
+		// Redact before truncating so a secret straddling the cut cannot leak.
+		sn := targets.Redact(errors.New(string(b)), r.redact, restErrCap)
 		return ": " + strings.Map(func(c rune) rune {
 			if c < 0x20 || c == 0x7f {
 				return ' '
 			}
 			return c
-		}, string(sn))
+		}, sn)
 	}
 	if resp.StatusCode < lo || resp.StatusCode > hi {
 		return nil, false, fmt.Errorf("%s %s: status %d%s", s.Method, s.Path, resp.StatusCode, snippet())
