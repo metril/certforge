@@ -44,7 +44,7 @@ export async function revealDeployCredentialSecret(orgId: string, id: string, fi
   return r.value;
 }
 
-export const CREDENTIAL_KIND_LABEL: Record<string, string> = { ssh: 'SSH', password: 'Password', apiKey: 'API key', token: 'Token' };
+export const CREDENTIAL_KIND_LABEL: Record<string, string> = { ssh: 'SSH', password: 'Password', apiKey: 'API key', token: 'Token or password (secret only)' };
 
 /** The target fields a saved credential supplies: its public fields and stored secrets. */
 export function suppliedFields(c: Pick<DeployCredential, 'config' | 'storedSecrets'>): string[] {

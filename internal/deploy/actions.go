@@ -117,7 +117,7 @@ func (d *Dispatcher) loadTarget(ctx context.Context, orgID, id uuid.UUID, types 
 			rt.redact["credential:"+k] = v
 		}
 	}
-	if rt.cfg, err = targets.Resolve(t.Config, secrets, cred); err != nil {
+	if rt.cfg, err = targets.Resolve(t.Config, secrets, cred, d.Reg.CredentialFields(t.Type)); err != nil {
 		return rt, errors.New(label + " target config invalid")
 	}
 	return rt, nil

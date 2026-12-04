@@ -111,7 +111,7 @@ func (s *Service) Assignments(ctx context.Context, c sqlcgen.Client) (agentproto
 			if err != nil {
 				return agentproto.Assignments{}, err
 			}
-			if target, err = targetOf(r.TargetType, r.TargetConfig, secrets, cred, r.TargetOptions); err != nil {
+			if target, err = targetOf(r.TargetType, r.TargetConfig, secrets, cred, s.Reg.CredentialFields(*r.TargetType), r.TargetOptions); err != nil {
 				return agentproto.Assignments{}, err
 			}
 		}

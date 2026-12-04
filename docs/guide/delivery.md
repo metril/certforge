@@ -317,11 +317,13 @@ A REST API target drives any HTTP API through an ordered list of steps: log in, 
 |---|---|---|
 | **URL** (`url`) | The `https` base URL of the API, with no credentials, query or fragment. Step paths are joined to it. | None |
 | **Username** (`username`) | Available to steps as `{{username}}`. | None |
-| **Secret** (`secret`) | A token or password, available as `{{secret}}`. Stored encrypted. | None |
+| **Secret** (`secret`) | A token or password, available as `{{secret}}`. Stored encrypted. A saved Token or Password credential fills it. | None |
 | **Headers** (`headers`) | Sent on every step. Values may use `{{username}}`, `{{secret}}` and `{{cert.*}}` (not the multi-line ones). `Host`, `Content-Length`, `Transfer-Encoding` and `Cookie` are not allowed. | None |
 | **Steps** (`steps`) | 1 to 10 steps, run in order. | None |
 | **CA certificate** (`caPem`) | PEM to trust for the API's TLS certificate, on top of the system roots. | None |
 | **Timeout** (`timeoutSeconds`) | Seconds per request, 5 to 120. | 30 |
+
+For a device that has a password but no username, save a **Token** credential and attach it to the target. Its value fills **Secret**, and `{{username}}` stays empty.
 
 ### Steps
 
@@ -606,7 +608,7 @@ A saved credential holds a login once so many targets can use it. When the same 
 | SSH | Username, plus a password, a private key (pasted or uploaded) with its key passphrase if protected, or both. Keys are checked on save | SSH, PiKVM, GL.iNet Comet KVM |
 | Password | Username and password | SSH, PiKVM, GL.iNet Comet KVM, pfSense Plus, MikroTik RouterOS, REST API |
 | API key | API key, optional username | TrueNAS SCALE |
-| Token | Token | Authentik, REST API |
+| Token | A single secret (a token, or a password for a device with no username) | Authentik, REST API |
 
 In a target, pick the credential under **Credential**. The fields it supplies are hidden and come from the credential at deploy time. Attaching a credential removes the target's own stored secrets. Pick **Enter manually** to detach it and type the login again. A target's detail sheet links to the credential it uses.
 

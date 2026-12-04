@@ -47,6 +47,19 @@ func (r *Registry) Get(typ string) (Target, bool) {
 	return t, ok
 }
 
+// CredentialFields returns typ's credentialFields map (CredentialFieldsOf);
+// nil for an unknown type or none.
+func (r *Registry) CredentialFields(typ string) map[string]string {
+	if r == nil {
+		return nil
+	}
+	t, ok := r.Get(typ)
+	if !ok {
+		return nil
+	}
+	return CredentialFieldsOf(t.Schema())
+}
+
 // GrantSchema returns the JSON Schema of typ's per-grant options, and false
 // when typ is unknown or has none.
 func (r *Registry) GrantSchema(typ string) (json.RawMessage, bool) {

@@ -105,6 +105,7 @@ const restSchema = `{
   "title": "REST API",
   "description": "Drives any HTTP API through an ordered list of steps (log in, upload the certificate, verify). Runs on the server.",
   "credentialKinds": ["token", "password"],
+  "credentialFields": {"token": "secret", "password": "secret"},
   "type": "object",
   "additionalProperties": false,
   "required": ["url", "steps"],

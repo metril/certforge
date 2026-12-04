@@ -27,7 +27,7 @@ import { help } from '@/lib/help';
 import { useMe } from '@/lib/org';
 import { caBundleScope, can } from '@/lib/permissions';
 import { stripSecretDefaults, storedSecretsFor, settledConfig } from '@/lib/secretForm';
-import { RUNS_ON_META, credentialKindsOf, defaultRunsOn, forcedRunsOn, keyGateBlocks, locationChanged, toTargetInput, typeHelpKey, typeMeta, unrequireFields } from '@/lib/targets';
+import { RUNS_ON_META, credentialFieldsOf, credentialKindsOf, defaultRunsOn, forcedRunsOn, keyGateBlocks, locationChanged, toTargetInput, typeHelpKey, typeMeta, unrequireFields } from '@/lib/targets';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { EntityLink } from '@/components/EntityLink';
 import { GrantsPopover } from './GrantsPopover';
@@ -59,6 +59,7 @@ export function TargetForm({ orgId, orgSlug, target, types, readOnly = false }: 
   const fullSchema = useMemo(() => stripSecretDefaults(meta.schema as RJSFSchema), [meta]);
   // Saved credentials: a type with credentialKinds can take its login from one.
   const credKinds = useMemo(() => credentialKindsOf(meta.schema), [meta]);
+  const credFields = useMemo(() => credentialFieldsOf(meta.schema), [meta]);
   const canCredWrite = can(me, 'deploycreds:write', orgId);
   const credsQ = useQuery({ ...deployCredentialsQuery(orgId), enabled: credKinds.length > 0 && can(me, 'deploycreds:read', orgId) });
   const initialCredId = target?.credentialId ?? null;
@@ -72,16 +73,19 @@ export function TargetForm({ orgId, orgSlug, target, types, readOnly = false }: 
   // Fields the credential supplies stay on the form, read-only and filled from it.
   const supplied = useMemo(() => {
     const props = (fullSchema.properties ?? {}) as Record<string, unknown>;
-    return credential ? suppliedFields(credential).filter((k) => k in props) : [];
-  }, [credential, fullSchema]);
+    return credential ? [...new Set(suppliedFields(credential).map((k) => credFields[k] ?? k))].filter((k) => k in props) : [];
+  }, [credential, fullSchema, credFields]);
   const schema = useMemo(() => unrequireFields(fullSchema, supplied), [fullSchema, supplied]);
   const formValue = useMemo(() => {
     if (!credential) return config;
-    const out = { ...config, ...credential.config };
-    for (const k of credential.storedSecrets ?? []) if (supplied.includes(k)) out[k] = UNCHANGED;
+    const out = { ...config, ...Object.fromEntries(Object.entries(credential.config ?? {}).map(([k, v]) => [credFields[k] ?? k, v])) };
+    for (const k of credential.storedSecrets ?? []) if (supplied.includes(credFields[k] ?? k)) out[credFields[k] ?? k] = UNCHANGED;
     return out;
-  }, [config, credential, supplied]);
-  const formStored = useMemo(() => [...new Set([...storedSecrets, ...(credential?.storedSecrets ?? []).filter((k) => supplied.includes(k))])], [storedSecrets, credential, supplied]);
+  }, [config, credential, supplied, credFields]);
+  const formStored = useMemo(
+    () => [...new Set([...storedSecrets, ...(credential?.storedSecrets ?? []).map((k) => credFields[k] ?? k).filter((k) => supplied.includes(k))])],
+    [storedSecrets, credential, supplied, credFields],
+  );
   // Settled so the form's mount-time onChange (defaults, secret sentinels) is not an edit.
   const dirty = useDirty({ name, type, runsOn, credentialId, config: omitKeys(settledConfig(schema, omitKeys(config, supplied), storedSecrets), supplied) });
   const canExportKeys = can(me, 'keys:export', orgId);

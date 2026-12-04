@@ -398,11 +398,11 @@ func (s *Service) openCredential(ctx context.Context, kind *string, public, seal
 // public fields, even though neither shipped type (traefik, vault-kv) has
 // a secret field today. cred is the target's deploy credential (nil for none),
 // overlaid by targets.Resolve.
-func targetOf(typ *string, cfg []byte, secrets map[string]string, cred *targets.Credential, grantOpts []byte) (*agentproto.Target, error) {
+func targetOf(typ *string, cfg []byte, secrets map[string]string, cred *targets.Credential, credFields map[string]string, grantOpts []byte) (*agentproto.Target, error) {
 	if typ == nil {
 		return nil, nil
 	}
-	merged, err := targets.Resolve(json.RawMessage(cfg), secrets, cred)
+	merged, err := targets.Resolve(json.RawMessage(cfg), secrets, cred, credFields)
 	if err != nil {
 		return nil, err
 	}
@@ -692,7 +692,7 @@ func (s *Service) render(ctx context.Context, q *sqlcgen.Queries, grantIDs []uui
 			if err != nil {
 				return nil, nil, err
 			}
-			if target, err = targetOf(r.TargetType, r.TargetConfig, secrets, cred, r.TargetOptions); err != nil {
+			if target, err = targetOf(r.TargetType, r.TargetConfig, secrets, cred, s.Reg.CredentialFields(*r.TargetType), r.TargetOptions); err != nil {
 				return nil, nil, err
 			}
 		}
