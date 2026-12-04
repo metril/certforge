@@ -197,6 +197,7 @@ const (
 	Glkvm     DeployTargetType = "glkvm"
 	Pfsense   DeployTargetType = "pfsense"
 	Pikvm     DeployTargetType = "pikvm"
+	Rest      DeployTargetType = "rest"
 	Routeros  DeployTargetType = "routeros"
 	Ssh       DeployTargetType = "ssh"
 	Traefik   DeployTargetType = "traefik"
@@ -1978,7 +1979,7 @@ type DeployTarget struct {
 	// StoredSecrets Secret fields that have a stored value.
 	StoredSecrets []string `json:"storedSecrets"`
 
-	// Type Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action).
+	// Type Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action). rest is a generic server-run target that drives any HTTPS API through configured steps (log in, upload, verify) with templated variables.
 	Type DeployTargetType `json:"type"`
 
 	// UpdatedAt Last change.
@@ -1999,7 +2000,7 @@ type DeployTargetInput struct {
 	// RunsOn Required for a type whose own runsOn is either; optional and must match otherwise. Immutable after create.
 	RunsOn *RunsOn `json:"runsOn,omitempty"`
 
-	// Type Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action).
+	// Type Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action). rest is a generic server-run target that drives any HTTPS API through configured steps (log in, upload, verify) with templated variables.
 	Type DeployTargetType `json:"type"`
 }
 
@@ -2009,7 +2010,7 @@ type DeployTargetList struct {
 	Items []DeployTarget `json:"items"`
 }
 
-// DeployTargetType Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action).
+// DeployTargetType Deploy target type; the server's registry is authoritative, and its config schema and runsOn/keyPolicy are in GET /meta/schemas under deployTargets — this enum lists only the types shipped today. ssh, pikvm and glkvm are server-run SSH targets with the same login fields (password, privateKey, privateKeyPassphrase); pikvm writes kvmd's nginx certificate and key (restart with a pikvm_restart action); glkvm is the GL.iNet Comet KVM, whose certificate lives in /etc/kvmd/user/ssl (restart with a glkvm_restart action). rest is a generic server-run target that drives any HTTPS API through configured steps (log in, upload, verify) with templated variables.
 type DeployTargetType string
 
 // Deployment What a grant should have installed and what the agent last reported.

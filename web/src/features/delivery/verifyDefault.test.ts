@@ -6,6 +6,7 @@ const t = (type: string, config: Record<string, unknown> = {}) => ({ type, confi
 
 it('reads host and port from the url', () => {
   expect(verifyDefault(t('pfsense', { url: 'https://fw.lan:8443/api' }))).toEqual({ host: 'fw.lan', port: '8443' });
+  expect(verifyDefault(t('rest', { url: 'https://kiosk.lan:8443/' }))).toEqual({ host: 'kiosk.lan', port: '8443' });
 });
 it('defaults the port to 443', () => {
   expect(verifyDefault(t('truenas', { url: 'https://nas.lan' }))).toEqual({ host: 'nas.lan', port: '443' });

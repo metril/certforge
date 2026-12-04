@@ -362,6 +362,7 @@ export const help = {
   'target.pfsense': { text: 'CertForge logs in to the pfSense Plus REST API and updates the named certificate in place, so WebGUI and VPN references keep working.', learnMore: 'guide/delivery.md#pfsense-plus' },
   'target.truenas': { text: 'CertForge imports the certificate into TrueNAS SCALE 25.10+ over its API and can make it the web UI certificate. Older CertForge certificates are removed.', learnMore: 'guide/delivery.md#truenas-scale' },
   'target.routeros': { text: 'CertForge uploads the certificate over SCP, imports it through the REST API and binds it to the chosen services. The SSH host key is pinned.', learnMore: 'guide/delivery.md#mikrotik-routeros' },
+  'target.rest': { text: 'CertForge drives any HTTP API through the ordered steps you define: log in, upload the certificate and key, then verify. Variables fill in credentials, extracted tokens and certificate parts.', learnMore: 'guide/delivery.md#rest-api' },
   'target.includeKey': { text: 'Also send the private key. On the server this needs the keys:export permission.', learnMore: 'guide/delivery.md#vault-kv' },
   'deployCred.kind': { text: 'What the credential holds. A target type accepts only the kinds that fit its login.', learnMore: 'guide/delivery.md#saved-credentials' },
   'deployCred.usedBy': { text: 'Deploy targets that use this credential. Detach them before deleting.', learnMore: 'guide/delivery.md#saved-credentials' },

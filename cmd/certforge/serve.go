@@ -515,6 +515,7 @@ func newTargetsRegistry(vaultProvider *vault.Provider) *targets.Registry {
 	reg.Register(deploy.PfSense{})
 	reg.Register(deploy.TrueNAS{})
 	reg.Register(deploy.RouterOS{})
+	reg.Register(deploy.REST{})
 	return reg
 }
 
