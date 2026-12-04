@@ -2,6 +2,7 @@ import type { FieldProps, RegistryFieldsType } from '@rjsf/utils';
 import { ListInput } from '@/components/ListInput';
 import { HeadersField } from '@/features/alerts/HeadersField';
 import { SshFilesField } from '@/features/delivery/SshFilesField';
+import { RestExtractField } from '@/features/delivery/RestExtractField';
 
 // A plain array-of-string field (no `enum`, so SelectWidget's ChipSet path
 // doesn't apply — e.g. authentication's `scopes` and `trustedProxies`) maps
@@ -33,4 +34,5 @@ export const fields: RegistryFieldsType = {
   listArray: ListArrayField,
   headers: HeadersField,
   sshFiles: SshFilesField,
+  restExtract: RestExtractField,
 };
