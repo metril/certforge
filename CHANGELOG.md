@@ -2,6 +2,14 @@
 
 All notable changes to CertForge are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases from here on are cut and written by [release-please](https://github.com/googleapis/release-please) from commit messages on `main`; see docs/development.md#releases. Everything below "Pre-release history" predates that and was written by hand.
 
+## [0.45.1](https://github.com/metril/certforge/compare/v0.45.0...v0.45.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **targets:** map credential fields onto REST secret ([3196d18](https://github.com/metril/certforge/commit/3196d185eb47dc9e2a9631c74aa447d5cae28704))
+* **targets:** map credential fields onto REST secret ([5a728fa](https://github.com/metril/certforge/commit/5a728fa97424d47a07d1aaa017efc764eec01ed5))
+
 ## [0.45.0](https://github.com/metril/certforge/compare/v0.44.1...v0.45.0) (2026-12-04)
 
 
