@@ -145,9 +145,9 @@ function uiFor(key: string, p: Prop, parent: RJSFSchema, depth: number, stored: 
   if (p.type === 'string' && (p.format === 'textarea' || (p.maxLength ?? 0) > 200)) return { ...base, 'ui:widget': 'textarea' };
   if (isSshFileList(p)) return { ...base, 'ui:field': 'sshFiles', 'ui:hideError': true };
   if (isStepList(p)) {
-    const items = uiForObject(p.items as RJSFSchema, depth + 1, stored, key, {});
-    items['ui:ObjectFieldTemplate'] = 'RestStep';
-    return { ...base, 'ui:ArrayFieldTemplate': 'StepCards', 'ui:ArrayFieldItemTemplate': 'StepCard', items };
+    // Template names (resolved via registry.templates), not components; UiSchema types them as components.
+    const items: Record<string, unknown> = { ...uiForObject(p.items as RJSFSchema, depth + 1, stored, key, {}), 'ui:ObjectFieldTemplate': 'RestStep' };
+    return { ...base, 'ui:ArrayFieldTemplate': 'StepCards', 'ui:ArrayFieldItemTemplate': 'StepCard', items } as unknown as UiSchema;
   }
   if (isPlainStringArray(p)) return { ...base, 'ui:field': 'listArray' };
   if (isExtractMap(p)) return { ...base, 'ui:field': 'restExtract' };

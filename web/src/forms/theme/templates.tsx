@@ -149,7 +149,7 @@ export const templates: Partial<Omit<TemplatesType, 'ButtonTemplates'>> & { Butt
   TitleFieldTemplate: () => null,
   ErrorListTemplate: () => null,
   // Picked by name from the REST steps' uiSchema (`ui:ArrayFieldTemplate: 'StepCards'`, ...).
-  ...({ StepCards, StepCard, RestStep } as Record<string, never>),
+  ...({ StepCards, StepCard, RestStep } as unknown as Record<string, never>),
   ButtonTemplates: {
     SubmitButton: () => null,
     AddButton: iconButton('Add item', Plus),
