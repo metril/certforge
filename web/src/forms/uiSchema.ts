@@ -159,7 +159,10 @@ function uiFor(key: string, p: Prop, parent: RJSFSchema, depth: number, stored: 
   }
   if (parentKey === 'keys' && p.type === 'string') return { ...base, 'ui:options': { mono: true } };
   if (isMonoKey(key, p)) return { ...base, 'ui:options': { mono: true } };
-  if (p.type === 'object' && typeof p.properties === 'object') return uiForObject(p, depth + 1, stored, key, base);
+  if (p.type === 'object' && typeof p.properties === 'object') {
+    if (key === 'expectedStatus') base['ui:classNames'] = 'grid gap-3 sm:grid-cols-2';
+    return uiForObject(p, depth + 1, stored, key, base);
+  }
   if (p.type === 'array' && typeof p.items === 'object' && !Array.isArray(p.items) && typeof p.items.properties === 'object') {
     const items = uiForObject(p.items, depth + 1, stored, key, {});
     return Object.keys(items).length > 0 ? { ...base, items } : Object.keys(base).length > 0 ? base : undefined;
