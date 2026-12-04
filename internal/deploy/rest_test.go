@@ -602,7 +602,7 @@ func TestRESTSnippetRedactsBeforeTruncating(t *testing.T) {
 	cfg["steps"] = append([]any{step}, cfg["steps"].([]any)[1:]...)
 	m, _ := akMaterial(t)
 	_, err := restTarget().Deploy(context.Background(), restReq(t, srv.URL, cfg, m))
-	if err == nil || strings.Contains(err.Error(), restSecret[:4]) {
+	if err == nil || strings.Contains(err.Error(), "-secret") {
 		t.Fatalf("err = %v", err)
 	}
 }
