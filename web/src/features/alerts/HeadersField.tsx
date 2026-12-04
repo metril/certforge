@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import type { FieldProps } from '@rjsf/utils';
 import { Button } from '@/components/ui/button';
@@ -9,9 +9,9 @@ const MAX_HEADERS = 20;
 
 type Row = { id: number; name: string; value: string };
 
-function rowsOf(formData: unknown): Row[] {
+function rowsOf(formData: unknown, nextId: { current: number }): Row[] {
   const value = (formData ?? {}) as Record<string, string>;
-  return Object.entries(value).map(([name, value_], i) => ({ id: i, name, value: value_ }));
+  return Object.entries(value).map(([name, value_]) => ({ id: nextId.current++, name, value: value_ }));
 }
 
 function toObject(rows: Row[]): Record<string, string> {
@@ -21,11 +21,12 @@ function toObject(rows: Row[]): Record<string, string> {
 }
 
 /** The names that appear on more than one row, compared case-insensitively
- * (HTTP header names are) — an empty in-progress name never counts. */
-function duplicateNames(rows: Row[]): string[] {
+ * (HTTP header names are) unless `caseSensitive` — an empty in-progress name
+ * never counts. */
+function duplicateNames(rows: Row[], caseSensitive: boolean): string[] {
   const seen = new Map<string, number>();
   for (const r of rows) {
-    const k = r.name.trim().toLowerCase();
+    const k = caseSensitive ? r.name.trim() : r.name.trim().toLowerCase();
     if (k !== '') seen.set(k, (seen.get(k) ?? 0) + 1);
   }
   return [...seen].filter(([, n]) => n > 1).map(([k]) => k);
@@ -42,29 +43,46 @@ function duplicateNames(rows: Row[]): string[] {
  * than sent as a real header. Duplicate names (case-insensitive) show an
  * inline error and emit `null` instead of an object, so the form's own
  * validation (type: object) fails and blocks the save.
+ *
+ * `ui:options` `addLabel` ("Add parameter") names the row noun, and
+ * `caseSensitive` (REST query and form maps) compares names exactly.
  */
-export function HeadersField({ fieldPathId, formData, onChange, disabled, readonly }: FieldProps) {
-  const [rows, setRows] = useState<Row[]>(() => rowsOf(formData));
-  const nextId = useRef(rows.length);
+export function HeadersField({ fieldPathId, formData, onChange, disabled, readonly, uiSchema }: FieldProps) {
+  const opts = (uiSchema?.['ui:options'] ?? {}) as { addLabel?: string; caseSensitive?: boolean };
+  const addLabel = opts.addLabel ?? 'Add header';
+  const noun = addLabel.replace(/^Add /, '');
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
+  const caseSensitive = opts.caseSensitive === true;
+  const nextId = useRef(0);
+  const [rows, setRows] = useState<Row[]>(() => rowsOf(formData, nextId));
+  // The last value this field emitted: a different formData came from outside (Discard).
+  const emitted = useRef(JSON.stringify(formData));
+  useEffect(() => {
+    if (JSON.stringify(formData) === emitted.current) return;
+    emitted.current = JSON.stringify(formData);
+    setRows(rowsOf(formData, nextId));
+  }, [formData]);
   const off = disabled || readonly;
-  const dupes = duplicateNames(rows);
+  const dupes = duplicateNames(rows, caseSensitive);
 
   function commit(next: Row[]) {
     setRows(next);
-    onChange(duplicateNames(next).length > 0 ? null : toObject(next), fieldPathId.path);
+    const out = duplicateNames(next, caseSensitive).length > 0 ? null : toObject(next);
+    emitted.current = JSON.stringify(out);
+    onChange(out, fieldPathId.path);
   }
 
   return (
     <div className="grid gap-2">
       {dupes.length > 0 && (
         <p role="alert" className="text-xs text-failed">
-          Duplicate header name: {dupes.join(', ')}. Header names are case-insensitive.
+          Duplicate {noun} name: {dupes.join(', ')}.{caseSensitive ? '' : ' Header names are case-insensitive.'}
         </p>
       )}
       {rows.map((r, i) => (
         <div key={r.id} className="flex items-center gap-1.5">
           <Input
-            aria-label={`Header ${i + 1} name`}
+            aria-label={`${Noun} ${i + 1} name`}
             placeholder="Name"
             className="font-mono text-xs"
             value={r.name}
@@ -72,7 +90,7 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
             onChange={(e) => commit(rows.map((row) => (row.id === r.id ? { ...row, name: e.target.value } : row)))}
           />
           <Input
-            aria-label={`Header ${i + 1} value`}
+            aria-label={`${Noun} ${i + 1} value`}
             placeholder="Value"
             className="font-mono text-xs"
             value={r.value}
@@ -83,7 +101,7 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
             type="button"
             variant="ghost"
             size="icon-sm"
-            label={`Remove header ${i + 1}`}
+            label={`Remove ${noun} ${i + 1}`}
             disabled={off}
             onClick={() => commit(rows.filter((row) => row.id !== r.id))}
           >
@@ -100,7 +118,7 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
         onClick={() => commit([...rows, { id: nextId.current++, name: '', value: '' }])}
       >
         <Plus className="size-3.5" aria-hidden />
-        Add header
+        {addLabel}
       </Button>
     </div>
   );
