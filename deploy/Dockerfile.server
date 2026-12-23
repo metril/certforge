@@ -11,7 +11,7 @@ RUN npm run build
 FROM scratch AS web-1
 COPY --from=webbuild /src/web/dist /dist
 
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS web-0
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS web-0
 RUN mkdir -p /dist
 
 FROM web-${WITH_WEB} AS web
