@@ -212,7 +212,9 @@ export const help = {
   'rules.coverage': { text: 'Which rule and method prove each name. Names without one block issuing.' },
   'rules.http01': { text: 'The CA fetches a token over port 80. Wildcard names need a DNS method.', learnMore: 'guide/challenges.md#http-01' },
   'rules.tlsalpn01': { text: 'The CA connects on port 443 and an agent answers. Wildcard names need a DNS method.', learnMore: 'guide/challenges.md#tls-alpn-01' },
-  'rules.via': { text: 'Server: CertForge answers on /.well-known/acme-challenge/. Agent: a client answers on its host.', learnMore: 'guide/challenges.md#http-01' },
+  'flow.issuer': { text: 'Keep only certificates from these issuers and everything downstream.' },
+  'flow.client': { text: 'Keep only the paths that reach these clients.' },
+  'rules.via': { text: 'CertForge server: it answers on /.well-known/acme-challenge/. Agent: a client answers on its host.', learnMore: 'guide/challenges.md#http-01' },
   'rules.client': { text: 'Agent that answers the challenge. Only clients that serve this method are listed, unless a webroot is set.', learnMore: 'guide/agents.md#challenge-serving' },
   'rules.webroot': { text: 'Absolute directory on the client. The agent writes the token there instead of serving it.', learnMore: 'guide/agents.md#challenge-serving' },
   'rules.globalAgentDisabled': { text: "Agent methods need an org's own clients, which global defaults don't have. Set this per certificate or org instead." },
@@ -263,7 +265,7 @@ export const help = {
   'overview.page': { text: 'Certificate health at a glance: status counts, what needs attention, upcoming expiries and recent activity.', learnMore: 'guide/overview.md#overview' },
   'overview.attention': { text: 'Expired, waiting on you, failing, overdue, not deployed or offline, most urgent first.', learnMore: 'guide/overview.md#overview' },
   'attention.monitor': { text: 'An external monitor sees the wrong certificate or cannot connect.', learnMore: 'guide/alerts.md#states' },
-  'cert.deployments': { text: 'One row per client or server-run target holding this certificate, with the version installed there.', learnMore: 'guide/agents.md#grants-and-reconcile' },
+  'cert.deployments': { text: 'One row per client or agentless target holding this certificate, with the version installed there.', learnMore: 'guide/agents.md#grants-and-reconcile' },
   'overview.activity': { text: 'The last 20 audit events here. Open one to see what changed.', learnMore: 'guide/audit.md#audit-log' },
   'user.source': { text: 'The identity provider that signed the user in, or Local for the break-glass admin.' },
   'user.groups': { text: 'Groups from the user’s last single sign-on. Group bindings match these.' },
@@ -337,17 +339,19 @@ export const help = {
   'grant.autoRemediateServer': { text: 'When the endpoint serves a different certificate, redeploy automatically; stops after the attempt cap in Settings → Agents.', learnMore: 'guide/delivery.md#drift-and-auto-remediation' },
   'grant.files': { text: 'Expected digests come from the server; installed ones from the agent’s last report.', learnMore: 'guide/agents.md#drift' },
   'grant.forceRemove': { text: 'Deletes the grant now and leaves any files on the host for the agent to clean up later. Use it when the agent is gone for good.' },
-  // Task 8: server-run targets and their grants (grant.serverTarget disables
-  // a server-run target in the client grant sheet; serverDeployment.status
+  // Task 8: agentless targets and their grants (grant.serverTarget disables
+  // an agentless target in the client grant sheet; serverDeployment.status
   // covers ServerDeploymentChip).
-  'grant.serverTarget': { text: 'Server-run targets need no client. Grant them from the target’s detail.', learnMore: 'guide/delivery.md#runs-on' },
+  'grant.serverTarget': { text: 'Agentless targets need no client. Grant them from the target’s detail.', learnMore: 'guide/delivery.md#runs-on' },
   'serverDeployment.status': {
     text: 'Pending is queued and Deployed is written. Failed shows the error, and Redeploy retries.',
     learnMore: 'guide/delivery.md#vault-kv',
   },
+  'deploy.agentless': { text: 'No agent or client. The CertForge server deploys straight to the target.', learnMore: 'guide/delivery.md#runs-on' },
+  'deploy.installed': { text: 'Whether the newest issued version of this certificate is installed there. For agents, also how many files match.' },
   'deploy.redeploy': { text: 'Asks the agent to reinstall the current version and report again.' },
   'target.type': { text: 'What the target updates. Its fields come from the type’s schema.', learnMore: 'guide/delivery.md#add-a-deploy-target' },
-  'target.runsOn': { text: 'Server: CertForge pushes each version itself. Agent: a client on the host does it.', learnMore: 'guide/delivery.md#runs-on' },
+  'target.runsOn': { text: 'CertForge server: it pushes each version itself. Agent: a client on the host does it.', learnMore: 'guide/delivery.md#runs-on' },
   // 7B Task 1 (R12): the type segment's own disabled hint when a type can
   // only run one way, and the runs-on control's hint once a target exists
   // (immutable after create — Shared contracts, R3).
@@ -363,7 +367,7 @@ export const help = {
   'target.truenas': { text: 'CertForge imports the certificate into TrueNAS SCALE 25.10+ over its API and can make it the web UI certificate. Older CertForge certificates are removed.', learnMore: 'guide/delivery.md#truenas-scale' },
   'target.routeros': { text: 'CertForge uploads the certificate over SCP, imports it through the REST API and binds it to the chosen services. The SSH host key is pinned.', learnMore: 'guide/delivery.md#mikrotik-routeros' },
   'target.rest': { text: 'CertForge runs your ordered HTTP steps: log in, upload the certificate, verify. A Token credential fills the secret, so a password-only device works.', learnMore: 'guide/delivery.md#rest-api' },
-  'target.includeKey': { text: 'Also send the private key. On the server this needs the keys:export permission.', learnMore: 'guide/delivery.md#vault-kv' },
+  'target.includeKey': { text: 'Also send the private key. On the CertForge server this needs the keys:export permission.', learnMore: 'guide/delivery.md#vault-kv' },
   'deployCred.kind': { text: 'What the credential holds. A target type accepts only the kinds that fit its login.', learnMore: 'guide/delivery.md#saved-credentials' },
   'deployCred.usedBy': { text: 'Deploy targets that use this credential. Detach them before deleting.', learnMore: 'guide/delivery.md#saved-credentials' },
   'target.credential': { text: 'Use a saved credential instead of typing the login here. Rotating it updates every target that uses it.', learnMore: 'guide/delivery.md#saved-credentials' },
@@ -398,7 +402,7 @@ export const help = {
   'layout.mode': { text: 'Octal permissions, such as 0640.' },
   'layout.keyMode': { text: 'This file holds a private key and every user on the host can read it. Use 0640 or tighter.' },
   'hook.phase': { text: 'Pre-deploy runs before files are written, and a failure stops the deploy. Post-deploy runs after.' },
-  'action.kind': { text: 'What the step does. Exec and restart run on an agent; every other kind runs on the server.', learnMore: 'guide/delivery.md#actions' },
+  'action.kind': { text: 'What the step does. Exec and restart run on an agent; every other kind runs on the CertForge server.', learnMore: 'guide/delivery.md#actions' },
   'action.phase': { text: 'Pre-deploy runs before the certificate is written, and a failure stops the deploy. Post-deploy runs after.', learnMore: 'guide/delivery.md#actions' },
   'action.oncePerHost': { text: 'Run once per host when several certificates deploy together; the script must not rely on per-certificate variables.', learnMore: 'guide/delivery.md#actions' },
   'action.batched': { text: 'When several grants on one host deploy together, this step runs once and is shared.', learnMore: 'guide/delivery.md#actions' },

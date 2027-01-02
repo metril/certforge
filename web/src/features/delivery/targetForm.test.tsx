@@ -47,9 +47,9 @@ it('type segments show runs-on chip', async () => {
   renderRoute('/o/acme/delivery/targets/new');
   await screen.findByRole('heading', { name: 'Add deploy target' });
   const sheet = document.body;
-  expect(within(within(sheet).getByRole('radio', { name: /^Vault KV/ })).getByText('Server')).toBeInTheDocument();
+  expect(within(within(sheet).getByRole('radio', { name: /^Vault KV/ })).getByText('CertForge server')).toBeInTheDocument();
   expect(within(within(sheet).getByRole('radio', { name: /^Traefik/ })).getByText('Agent')).toBeInTheDocument();
-  expect(within(within(sheet).getByRole('radio', { name: /^Test secret/ })).getByText('Server or agent')).toBeInTheDocument();
+  expect(within(within(sheet).getByRole('radio', { name: /^Test secret/ })).getByText('CertForge server or agent')).toBeInTheDocument();
 });
 
 it('runs-on chip compact below sm', async () => {
@@ -59,14 +59,14 @@ it('runs-on chip compact below sm', async () => {
   await screen.findByRole('heading', { name: 'Add deploy target' });
   const sheet = document.body;
   const vaultRadio = within(sheet).getByRole('radio', { name: /^Vault KV/ });
-  expect(within(vaultRadio).queryByText('Server')).not.toBeInTheDocument();
+  expect(within(vaultRadio).queryByText('CertForge server')).not.toBeInTheDocument();
   // The chip's own tooltip trigger is a descendant of the radio, so hovering
   // the radio itself (an ancestor) never reaches it — find the compact
   // chip's own DOM node by its aria-label and hover that directly.
-  const chip = vaultRadio.querySelector('[aria-label="Server"]');
+  const chip = vaultRadio.querySelector('[aria-label="CertForge server"]');
   expect(chip).not.toBeNull();
   await user.hover(chip!);
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('Server');
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('CertForge server');
 });
 
 it('forced type disables other segment with tooltip', async () => {
@@ -75,7 +75,7 @@ it('forced type disables other segment with tooltip', async () => {
   await screen.findByRole('heading', { name: 'Add deploy target' });
   const sheet = document.body;
   // traefik (agent-only) is the default type: its own Server segment is forced off.
-  const serverOpt = within(sheet).getByRole('radio', { name: 'Server' });
+  const serverOpt = within(sheet).getByRole('radio', { name: 'CertForge server' });
   expect(serverOpt).toBeDisabled();
   await user.hover(serverOpt);
   expect(await screen.findByRole('tooltip')).toHaveTextContent('This type can only run here.');
@@ -89,8 +89,8 @@ it('either type defaults to agent and can pick server', async () => {
   const sheet = document.body;
   await user.click(within(sheet).getByRole('radio', { name: /^Test secret/ }));
   expect(within(sheet).getByRole('radio', { name: 'Agent' })).toHaveAttribute('aria-checked', 'true');
-  await user.click(within(sheet).getByRole('radio', { name: 'Server' }));
-  expect(within(sheet).getByRole('radio', { name: 'Server' })).toHaveAttribute('aria-checked', 'true');
+  await user.click(within(sheet).getByRole('radio', { name: 'CertForge server' }));
+  expect(within(sheet).getByRole('radio', { name: 'CertForge server' })).toHaveAttribute('aria-checked', 'true');
 });
 
 it('type change resets config and runs-on', async () => {
@@ -102,7 +102,7 @@ it('type change resets config and runs-on', async () => {
   await user.click(within(sheet).getByRole('radio', { name: /^Vault KV/ }));
   expect(within(sheet).queryByLabelText('Directory on the agent')).not.toBeInTheDocument();
   expect(within(sheet).getByLabelText('Mount')).toHaveValue('secret');
-  expect(within(sheet).getByRole('radio', { name: 'Server' })).toHaveAttribute('aria-checked', 'true');
+  expect(within(sheet).getByRole('radio', { name: 'CertForge server' })).toHaveAttribute('aria-checked', 'true');
 });
 
 it('create posts runsOn', async () => {
@@ -120,7 +120,7 @@ it('runsOn locked on edit and absent from PATCH', async () => {
   await screen.findByRole('heading', { name: 'Edit edge traefik' });
   const sheet = document.body;
   expect(within(sheet).getByRole('radio', { name: 'Agent' })).toBeDisabled();
-  expect(within(sheet).getByRole('radio', { name: 'Server' })).toBeDisabled();
+  expect(within(sheet).getByRole('radio', { name: 'CertForge server' })).toBeDisabled();
   await user.click(within(sheet).getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(patched).toBeDefined());
   expect(patched).not.toHaveProperty('runsOn');
@@ -195,7 +195,7 @@ it('server segment disabled without keys:export for always types', async () => {
   await screen.findByRole('heading', { name: 'Add deploy target' });
   const sheet = document.body;
   await user.click(within(sheet).getByRole('radio', { name: /^Test secret/ }));
-  const serverOpt = within(sheet).getByRole('radio', { name: 'Server' });
+  const serverOpt = within(sheet).getByRole('radio', { name: 'CertForge server' });
   expect(serverOpt).toBeDisabled();
   await user.hover(serverOpt);
   expect(await screen.findByRole('tooltip')).toHaveTextContent('Needs the keys:export permission');
@@ -331,7 +331,7 @@ describe('saved credentials', () => {
     const select = await within(sheet).findByRole('combobox', { name: 'Credential' });
     expect(select).toBeDisabled();
     expect(select).toHaveTextContent('lab ssh');
-    await user.hover(select.parentElement!.parentElement!);
+    await user.hover(select.parentElement!);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Needs the deploycreds:write permission');
     expect(within(sheet).getByLabelText('Username')).toBeDisabled();
     expect(within(sheet).getByRole('button', { name: 'Save' })).toBeEnabled();

@@ -254,7 +254,7 @@ it('shows Server for a vault-kv row and a Grants action that opens its detail', 
   const { user, router } = renderRoute('/o/acme/delivery/targets');
   await screen.findByRole('table', { name: 'Deploy targets' });
   const row = rowOf(targetVaultKv.name);
-  expect(within(row).getByText('Server')).toBeInTheDocument();
+  expect(within(row).getByText('CertForge server')).toBeInTheDocument();
   expect(within(rowOf('edge traefik')).getByText('Agent')).toBeInTheDocument();
   await user.click(within(row).getByRole('button', { name: `Grants ${targetVaultKv.name}` }));
   expect(router.state.location.pathname).toBe(`/o/acme/delivery/targets/${targetVaultKv.id}/grants`);
@@ -268,7 +268,7 @@ it('rows show runs-on chip', async () => {
   renderRoute('/o/acme/delivery/targets');
   await screen.findByRole('table', { name: 'Deploy targets' });
   expect(within(rowOf('edge traefik')).getByText('Agent')).toBeInTheDocument();
-  expect(within(rowOf(targetVaultKv.name)).getByText('Server')).toBeInTheDocument();
+  expect(within(rowOf(targetVaultKv.name)).getByText('CertForge server')).toBeInTheDocument();
 });
 
 it('location column is generic', async () => {

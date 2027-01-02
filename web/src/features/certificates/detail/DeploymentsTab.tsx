@@ -24,19 +24,34 @@ import { relTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { ClientWriteTip } from '@/features/clients/detail/ClientWriteTip';
 
-const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 md:min-h-9 md:py-1';
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 lg:min-h-9 lg:py-1';
+// Rows stack below lg. At lg the minimums (with Target, "Agentless" and "Installed version") fit the card.
 // State is fixed: its widest content ("Deployed" chip with help, plus the error button) is 140px.
-const COLS = 'md:grid-cols-[minmax(64px,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(0,120px)_140px_minmax(120px,160px)_112px]';
+const COLS = 'lg:grid-cols-[minmax(106px,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(96px,120px)_140px_minmax(114px,160px)_112px]';
 
 const versionNote = (versionId: string | null | undefined, cert: Certificate) =>
-  !versionId ? 'No version yet' : versionId === cert.currentVersion?.id ? 'Current version' : 'Older version';
+  !versionId ? 'No version yet' : versionId === cert.currentVersion?.id ? 'Up to date' : 'Out of date';
 
+// An agent row's versionId is set as soon as a deploy is queued, so it names the
+// installed version only once the state or the reported files prove it.
 function installedNote(d: CertificateDeployment, cert: Certificate): { version: string; files?: string; mismatch?: boolean } {
-  const version = versionNote(d.deployment.versionId, cert);
-  if (!d.deployment.versionId) return { version };
-  if (!d.deployment.reportedAt) return { version };
-  const ok = fileRows(d.deployment).filter((r) => r.match === 'ok').length;
-  return { version, files: `${ok}/${d.deployment.expected.length} files match`, mismatch: ok < d.deployment.expected.length };
+  const dep = d.deployment;
+  if (!dep.versionId) return { version: versionNote(dep.versionId, cert) };
+  const ok = fileRows(dep).filter((r) => r.match === 'ok').length;
+  const total = dep.expected.length;
+  // An empty installed list proves nothing: agents send one when a fetch or pre-deploy step fails.
+  const version =
+    dep.state === 'ok' || (!!dep.reportedAt && total > 0 && ok === total)
+      ? versionNote(dep.versionId, cert)
+      : dep.state === 'drift'
+        ? 'Files changed'
+        : !dep.reportedAt
+          ? 'Not installed yet'
+          : dep.state === 'failed'
+            ? 'Update failed'
+            : 'Update pending';
+  if (!dep.reportedAt) return { version };
+  return { version, files: `${ok}/${total} files match`, mismatch: ok < total };
 }
 
 // CertificateDeployment carries no lastSeen, so `connection()` can't tell
@@ -110,7 +125,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
   }
   const clientRows = q.data ?? [];
   const serverRows = [...(s.data ?? [])].sort((a: Grant, b: Grant) => (a.deployTargetName ?? '').localeCompare(b.deployTargetName ?? ''));
-  const partial = failed(q) ? { what: 'client deployments', x: q } : failed(s) ? { what: 'server-run targets', x: s } : null;
+  const partial = failed(q) ? { what: 'client deployments', x: q } : failed(s) ? { what: 'agentless targets', x: s } : null;
   const partialError = partial && (
     <ErrorState message={`Couldn't load ${partial.what}. ${partial.x.error ? errorMessage(partial.x.error) : ''}`} onRetry={() => void partial.x.refetch()} />
   );
@@ -118,7 +133,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
     // A failed refetch keeps its cached empty data: still not proof that nothing holds the certificate.
     const errored = [
       { what: 'client deployments', x: q },
-      { what: 'server-run targets', x: s },
+      { what: 'agentless targets', x: s },
     ].filter(({ x }) => x.isError || failed(x));
     if (errored.length > 0) {
       return (
@@ -129,7 +144,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
       );
     }
     return (
-      <EmptyState message="Not granted to any client or server-run target yet.">
+      <EmptyState message="Not granted to any client or agentless target yet.">
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <Link to="/o/$org/clients" params={{ org: orgSlug }}>
@@ -150,7 +165,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
   const ServerIcon = RUNS_ON_META.server.icon;
   return (
     <Card className="grid gap-2 p-4">
-      <div className={cn('hidden gap-3 border-b border-border pb-1 text-xs text-ink-muted md:grid', COLS)}>
+      <div className={cn('hidden gap-3 border-b border-border pb-1 text-xs text-ink-muted lg:grid', COLS)}>
         <span className="inline-flex items-center gap-1">
           Client <HelpTip id="cert.deployments" />
         </span>
@@ -163,7 +178,9 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
           <span className="truncate">Target</span> <HelpTip id="grant.target" />
         </span>
         <span>State</span>
-        <span>Installed</span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          Installed version <HelpTip id="deploy.installed" label="Installed version" />
+        </span>
         <span />
       </div>
       <ul aria-label="Deployments" className="grid">
@@ -209,7 +226,8 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
             <li key={g.id} className={cn(ROW, COLS)}>
               <span className="flex min-w-0 items-center gap-1.5 text-ink-muted">
                 <ServerIcon className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{RUNS_ON_META.server.label}</span>
+                <span className="whitespace-nowrap">Agentless</span>
+                <HelpTip id="deploy.agentless" label="Agentless" />
               </span>
               <span className="text-ink-muted">–</span>
               <span>{DELIVERY_LABEL[g.delivery]}</span>

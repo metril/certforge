@@ -13,7 +13,7 @@ import { can } from '@/lib/permissions';
 const rowCls = 'grid gap-0.5 rounded-sm px-2 py-1.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
 function GrantRow({ g, orgSlug }: { g: Grant; orgSlug: string }) {
-  const where = g.runsOn === 'server' ? `server · ${g.deployTargetName ?? 'target'}` : `agent · ${g.clientName ?? 'client'}`;
+  const where = g.runsOn === 'server' ? `agentless · ${g.deployTargetName ?? 'target'}` : `agent · ${g.clientName ?? 'client'}`;
   const body = (
     <>
       <span className="truncate font-medium">{g.certificateName}</span>

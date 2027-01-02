@@ -11,7 +11,7 @@ An ACME CA only issues a certificate after you prove you control each name. This
 |---|---|---|---|
 | `dns-01` | **DNS** | A TXT record at `_acme-challenge.<name>`. Works for wildcards. | CertForge, using a [DNS credential](#dns-01) |
 | `manual-dns` | **Manual** | The same TXT record, added by you. Works for wildcards. | You, see [Manual DNS](#manual-dns) |
-| `http-01` | **HTTP** | A token served on port 80. No wildcards. | CertForge (**Server**) or a client (**Agent**), see [HTTP-01](#http-01) |
+| `http-01` | **HTTP** | A token served on port 80. No wildcards. | **CertForge server** or a client (**Agent**), see [HTTP-01](#http-01) |
 | `tls-alpn-01` | **TLS-ALPN** | A special certificate on port 443. No wildcards. | A client, see [TLS-ALPN-01](#tls-alpn-01) |
 
 ## Write verification rules
@@ -69,7 +69,7 @@ Use the row's edit and delete buttons. **Used by N** counts the certificates and
 
 The CA fetches `http://<name>/.well-known/acme-challenge/<token>` on port 80.
 
-- **Served by Server** (the default): CertForge answers itself, on the main HTTP listener, unauthenticated. It keeps each token for up to 10 minutes. The CA must reach CertForge on port 80 for the certificate's names, so route port 80 for those names to it. See [Reverse proxy](../operations/deploying.md).
+- **Served by CertForge server** (the default): CertForge answers itself, on the main HTTP listener, unauthenticated. It keeps each token for up to 10 minutes. The CA must reach CertForge on port 80 for the certificate's names, so route port 80 for those names to it. See [Reverse proxy](../operations/deploying.md).
 - **Served by Agent**: the named client answers. It uses its own HTTP-01 listener (`CF_AGENT_HTTP01_LISTEN`) if it has one. Otherwise set **Webroot** (under **Advanced**) to an absolute directory, and the agent writes the token file there for another web server to serve. See [Challenge serving](agents.md#challenge-serving).
 
 The client picker lists active clients that serve HTTP-01, or any active client when **Webroot** is set. In **Global** defaults, **Agent** and **TLS-ALPN** are disabled because global defaults have no clients; set them per org or certificate.
@@ -111,7 +111,7 @@ CertForge places every DNS TXT record first, validates every name, then removes 
 |---|---|---|
 | **Match** | Names the rule covers. | none |
 | **Method** | **DNS**, **Manual**, **HTTP**, **TLS-ALPN**. | **DNS** |
-| **Served by** | **Server** or **Agent** (HTTP only). | **Server** |
+| **Served by** | **CertForge server** or **Agent** (HTTP only). | **CertForge server** |
 | **Webroot** | Directory the agent writes tokens to (HTTP via agent). | none |
 | **Propagation** | Seconds to wait for the TXT record (DNS, Manual). | provider default |
 | **Resolvers** | DNS servers for the propagation check, the zone lookup and the CNAME follow: `host[:port]` or a DoH URL. Up to 10. | system resolvers |

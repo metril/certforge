@@ -70,7 +70,7 @@ it('lists server grants with status', async () => {
   openDetail();
   await screen.findByRole('heading', { name: 'Vault KV' });
   const dialog = document.body;
-  expect(within(dialog).getByText('Server')).toBeInTheDocument();
+  expect(within(dialog).getByText('CertForge server')).toBeInTheDocument();
   const table = await within(dialog).findByRole('table', { name: 'Grants' });
   const row = within(table).getByText('www').closest('tr')!;
   expect(within(row).getByText('nginx')).toBeInTheDocument();
@@ -257,7 +257,7 @@ it('header shows runs-on, key and secrets chips', async () => {
   await screen.findByRole('heading', { name: 'test sink' });
   const dialog = document.body;
   expect(within(dialog).getByText('Test secret')).toBeInTheDocument();
-  expect(within(dialog).getByText('Server')).toBeInTheDocument();
+  expect(within(dialog).getByText('CertForge server')).toBeInTheDocument();
   expect(within(dialog).getByText('Includes key')).toBeInTheDocument();
   const secretsChip = within(dialog).getByText('Stored secrets');
   await user.hover(secretsChip);

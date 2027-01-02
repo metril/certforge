@@ -11,9 +11,9 @@ export type RunsOnMode = 'server' | 'agent' | 'either';
 export type KeyPolicy = 'never' | 'optional' | 'always';
 
 export const RUNS_ON_META: Record<RunsOnMode, { label: string; icon: LucideIcon }> = {
-  server: { label: 'Server', icon: Server },
+  server: { label: 'CertForge server', icon: Server },
   agent: { label: 'Agent', icon: Cpu },
-  either: { label: 'Server or agent', icon: ArrowLeftRight },
+  either: { label: 'CertForge server or agent', icon: ArrowLeftRight },
 };
 
 export function typeMeta(types: ProviderSchema[], code: string): ProviderSchema | undefined {

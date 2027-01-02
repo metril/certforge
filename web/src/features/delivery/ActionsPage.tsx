@@ -104,7 +104,7 @@ export function ActionsPage() {
                   </span>
                 </TableHead>
                 <TableHead className="w-24">Phase</TableHead>
-                <TableHead className="w-28">Runs on</TableHead>
+                <TableHead className="w-40">Runs on</TableHead>
                 <TableHead className="w-24">Timeout</TableHead>
                 <TableHead className="w-28">Used by</TableHead>
                 <TableHead className="w-20">

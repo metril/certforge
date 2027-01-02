@@ -243,43 +243,33 @@ export function FlowPage() {
               />
             </div>
           </FilterField>
-          <FilterField label="Issuer">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="w-full md:w-44">
-                  <MultiCombobox
-                    aria-label="Issuer"
-                    hideChips
-                    value={issuers}
-                    onChange={(v) => setFilter({ issuer: orNone(v) })}
-                    options={options.issuers}
-                    placeholder="Any issuer"
-                    emptyText="No issuers."
-                    triggerLabel={(v, labelOf) => (v.length === 1 ? labelOf(v[0]!) : `${v.length} issuers`)}
-                  />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>Keep only certificates from these issuers and everything downstream.</TooltipContent>
-            </Tooltip>
+          <FilterField label="Issuer" help="flow.issuer">
+            <div className="w-full md:w-44">
+              <MultiCombobox
+                aria-label="Issuer"
+                hideChips
+                value={issuers}
+                onChange={(v) => setFilter({ issuer: orNone(v) })}
+                options={options.issuers}
+                placeholder="Any issuer"
+                emptyText="No issuers."
+                triggerLabel={(v, labelOf) => (v.length === 1 ? labelOf(v[0]!) : `${v.length} issuers`)}
+              />
+            </div>
           </FilterField>
-          <FilterField label="Client">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="w-full md:w-44">
-                  <MultiCombobox
-                    aria-label="Client"
-                    hideChips
-                    value={clients}
-                    onChange={(v) => setFilter({ client: orNone(v) })}
-                    options={options.clients}
-                    placeholder="Any client"
-                    emptyText="No clients."
-                    triggerLabel={(v, labelOf) => (v.length === 1 ? labelOf(v[0]!) : `${v.length} clients`)}
-                  />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>Keep only the paths that reach these clients.</TooltipContent>
-            </Tooltip>
+          <FilterField label="Client" help="flow.client">
+            <div className="w-full md:w-44">
+              <MultiCombobox
+                aria-label="Client"
+                hideChips
+                value={clients}
+                onChange={(v) => setFilter({ client: orNone(v) })}
+                options={options.clients}
+                placeholder="Any client"
+                emptyText="No clients."
+                triggerLabel={(v, labelOf) => (v.length === 1 ? labelOf(v[0]!) : `${v.length} clients`)}
+              />
+            </div>
           </FilterField>
         </>
       }
