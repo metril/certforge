@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { help } from '@/lib/help';
 import { useMe } from '@/lib/org';
 import { can } from '@/lib/permissions';
+import { StableLabel } from '@/components/StableLabel';
 
 // DeliveryResult.status is the full DeliveryStatus enum though an inline
 // test never actually returns "pending" (schema.d.ts's own comment); kept
@@ -80,7 +81,7 @@ export function SmtpTest({ value, dirty }: { value: Record<string, unknown>; dir
       <PermissionTip allowed={allowed} action="settings:write" reason={reason}>
         <Button type="button" variant="outline" disabled={disabled} onClick={() => void run()}>
           <Send className="size-3.5" aria-hidden />
-          {testing ? 'Testing…' : 'Send test email'}
+          <StableLabel labels={['Send test email', 'Testing…']} current={testing ? 'Testing…' : 'Send test email'} />
         </Button>
       </PermissionTip>
       {meta && result && (

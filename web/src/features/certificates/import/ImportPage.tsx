@@ -18,6 +18,7 @@ import { MAX_ARCHIVE_BYTES } from '@/lib/files';
 import { useMe, useOrg } from '@/lib/org';
 import { can } from '@/lib/permissions';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { StableLabel } from '@/components/StableLabel';
 import { Dropzone } from './Dropzone';
 import { ImportPreview } from './ImportPreview';
 
@@ -154,7 +155,7 @@ export function ImportPage() {
         <div>
           <PermissionTip allowed={canWrite} action="certs:write">
             <Button disabled={!canWrite || !ready || previewing || importing} onClick={() => void run(true)}>
-              {previewing ? 'Previewing…' : 'Preview'}
+              <StableLabel labels={['Preview', 'Previewing…']} current={previewing ? 'Previewing…' : 'Preview'} />
             </Button>
           </PermissionTip>
         </div>
@@ -185,7 +186,10 @@ export function ImportPage() {
             <div>
               <PermissionTip allowed={canWrite} action="certs:write">
                 <Button disabled={!canWrite || createCount === 0 || previewing || importing || alreadyImported} onClick={() => void run(false)}>
-                  {importing ? 'Importing…' : `Import ${createCount} certificate${createCount === 1 ? '' : 's'}`}
+                  <StableLabel
+                    labels={['Importing…', `Import ${createCount} certificate${createCount === 1 ? '' : 's'}`]}
+                    current={importing ? 'Importing…' : `Import ${createCount} certificate${createCount === 1 ? '' : 's'}`}
+                  />
                 </Button>
               </PermissionTip>
             </div>

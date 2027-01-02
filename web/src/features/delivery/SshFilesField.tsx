@@ -91,7 +91,7 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
     const client = (errorSchema as Record<string, { [c: string]: { __errors?: string[] } } | undefined> | undefined)?.[i]?.[cell]?.__errors?.[0];
     return client ?? server.get(`${i}.${cell}`);
   };
-  const GRID = 'grid grid-cols-[minmax(0,1fr)_10rem_4.5rem_auto] gap-1.5 items-start';
+  const GRID = 'grid grid-cols-[minmax(0,1fr)_10rem_1.5rem_4.5rem_auto] gap-1.5 items-start';
 
   return (
     <div className="grid gap-2">
@@ -100,6 +100,7 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
         <span className="inline-flex items-center gap-1">
           Content <HelpTip id="sshFiles.content" label="Content" />
         </span>
+        <span />
         <span>Mode</span>
         <span className="w-8" />
       </div>
@@ -118,19 +119,20 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
                 disabled={off}
                 onChange={(e) => patch(r.id, { path: e.target.value })}
               />
-              <div className="flex items-center gap-1">
-                <Combobox
-                  mono
-                  creatable
-                  aria-label={`File ${i + 1} content`}
-                  aria-invalid={cellErrors[1] ? true : undefined}
-                  value={r.content}
-                  onChange={(v) => patch(r.id, { content: v ?? '' })}
-                  options={options}
-                  placeholder="Content"
-                  emptyText="No match."
-                  disabled={off}
-                />
+              <Combobox
+                mono
+                creatable
+                aria-label={`File ${i + 1} content`}
+                aria-invalid={cellErrors[1] ? true : undefined}
+                value={r.content}
+                onChange={(v) => patch(r.id, { content: v ?? '' })}
+                options={options}
+                placeholder="Content"
+                emptyText="No match."
+                disabled={off}
+              />
+              {/* Its own column, filled or not: the content picker never changes width. */}
+              <div className="flex h-9 items-center justify-center">
                 {needsKey(r.content) && (
                   <Tooltip>
                     <TooltipTrigger asChild>

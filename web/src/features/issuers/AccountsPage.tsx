@@ -24,6 +24,7 @@ import { useMe, useOrg } from '@/lib/org';
 import { can } from '@/lib/permissions';
 import { IssuersHeader } from './IssuersLayout';
 import { IconButton } from '@/components/IconButton';
+import { StableLabel } from '@/components/StableLabel';
 
 
 function RegisterDialog({ orgId, open, onOpenChange }: { orgId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -85,7 +86,7 @@ function RegisterDialog({ orgId, open, onOpenChange }: { orgId: string; open: bo
           )}
           <DialogFooter>
             <Button type="submit" disabled={!caId || !emailOk || create.isPending}>
-              {create.isPending ? 'Registering…' : 'Register'}
+              <StableLabel labels={['Register', 'Registering…']} current={create.isPending ? 'Registering…' : 'Register'} />
             </Button>
           </DialogFooter>
         </form>

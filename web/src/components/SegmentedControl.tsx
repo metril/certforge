@@ -14,6 +14,7 @@ type Props<T extends string> = {
   size?: 'sm' | 'md';
 };
 
+/** Selection is color and ring only: a heavier font would resize the item. */
 export function SegmentedControl<T extends string>({ value, onChange, options, id, size = 'md', ...rest }: Props<T>) {
   const itemH = size === 'sm' ? 'h-6' : 'h-8';
   return (
@@ -37,7 +38,7 @@ export function SegmentedControl<T extends string>({ value, onChange, options, i
               'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-sm text-ink-muted transition-colors [&_svg]:shrink-0',
               itemH,
               'hover:text-ink disabled:cursor-not-allowed disabled:opacity-50',
-              'data-[state=on]:bg-selected data-[state=on]:font-semibold data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-border',
+              'data-[state=on]:bg-selected data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-border',
             )}
           >
             {o.label}

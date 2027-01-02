@@ -54,7 +54,7 @@ export function Combobox({ id, value, onChange, options, placeholder, emptyText,
   const canCreate = creatable && typed !== '' && !options.some((o) => o.value === typed);
   const typedValid = CREATABLE.test(typed);
   return (
-    <div className="flex items-center gap-1">
+    <div data-slot="combobox" className="flex w-full min-w-0 items-center gap-1">
       <Popover
         open={open}
         onOpenChange={(o) => {
@@ -130,17 +130,15 @@ export function Combobox({ id, value, onChange, options, placeholder, emptyText,
           </Command>
         </PopoverContent>
       </Popover>
-      {clearable && selected && !disabled && (
-        <IconButton
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0"
-          label={`Clear ${rest['aria-label'] ?? placeholder}`}
-          onClick={() => onChange(undefined)}
-        >
-          <X className="size-4" aria-hidden />
-        </IconButton>
+      {clearable && (
+        // Reserved even when empty, so picking a value never resizes the trigger.
+        <span data-slot="clear-slot" className="inline-flex size-8 shrink-0">
+          {selected && !disabled && (
+            <IconButton type="button" variant="ghost" size="icon-sm" label={`Clear ${rest['aria-label'] ?? placeholder}`} onClick={() => onChange(undefined)}>
+              <X className="size-4" aria-hidden />
+            </IconButton>
+          )}
+        </span>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { HelpTip } from '@/components/HelpTip';
 import { IconButton } from '@/components/IconButton';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { StableLabel } from '@/components/StableLabel';
 
 /** Check hook: a click popover to generate, rotate or revoke the grant's
  * check-now webhook token. The token is only in hand right after generate or
@@ -79,7 +80,7 @@ export function GrantCheckHook({ orgId, grant, canWrite }: { orgId: string; gran
               </Button>
             )}
             <Button type="button" size="sm" disabled={create.isPending} onClick={generate}>
-              {set ? 'Rotate' : 'Generate'}
+              <StableLabel labels={['Rotate', 'Generate']} current={set ? 'Rotate' : 'Generate'} />
             </Button>
           </div>
         </div>

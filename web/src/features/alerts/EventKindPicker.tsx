@@ -34,7 +34,7 @@ export function EventKindPicker({ value, onChange, disabled }: { value: EventKin
           allSelected ? 'border-primary bg-primary text-on-primary' : 'border-border bg-panel text-ink hover:bg-subtle',
         )}
       >
-        {allSelected && <Check className="size-3.5" aria-hidden />}
+        <Check className={cn('size-3.5', !allSelected && 'opacity-0')} aria-hidden />
         All events
       </button>
       {GROUPS.map((g) => (

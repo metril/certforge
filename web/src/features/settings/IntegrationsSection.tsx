@@ -15,6 +15,7 @@ import { fieldErrorFromMessage } from '@/forms/uiSchema';
 import { help } from '@/lib/help';
 import { useMe } from '@/lib/org';
 import { caBundleScope, can } from '@/lib/permissions';
+import { StableLabel } from '@/components/StableLabel';
 import { PrometheusScrape } from './PrometheusScrape';
 import { SchemaSection } from './SchemaSection';
 import { SmtpTest } from './SmtpTest';
@@ -145,7 +146,7 @@ function VaultTest({ value }: { value: Record<string, unknown> }) {
     <div className="flex flex-wrap items-center gap-2">
       <PermissionTip allowed={canWrite} action="settings:write">
         <Button type="button" variant="outline" disabled={!canWrite || testing || !value.address} onClick={() => void runTest()}>
-          {testing ? 'Testing…' : 'Test connection'}
+          <StableLabel labels={['Test connection', 'Testing…']} current={testing ? 'Testing…' : 'Test connection'} />
         </Button>
       </PermissionTip>
       <HelpTip id="vault.test" />

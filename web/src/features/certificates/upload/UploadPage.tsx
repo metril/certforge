@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMe, useOrg } from '@/lib/org';
 import { can } from '@/lib/permissions';
+import { StableLabel } from '@/components/StableLabel';
 import { UploadFields, type UploadFieldErrors } from './UploadFields';
 import { emptyUploadValue, p12TooLarge, toUploadBody, type UploadValue } from './uploadBody';
 import { isUploadFieldName, uploadErrorOutcome } from './uploadErrors';
@@ -105,7 +106,7 @@ export function UploadPage() {
           </Button>
           <PermissionTip allowed={canWrite} action="certs:write">
             <Button disabled={!canWrite || !ready || busy} onClick={() => void submit()}>
-              {busy ? 'Uploading…' : 'Upload'}
+              <StableLabel labels={['Upload', 'Uploading…']} current={busy ? 'Uploading…' : 'Upload'} />
             </Button>
           </PermissionTip>
         </div>

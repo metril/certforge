@@ -148,7 +148,7 @@ function AcmeBody({
         className={cn('grid gap-0.5 rounded-md border p-3 text-left', on ? 'border-primary bg-primary/8' : 'border-border hover:bg-subtle')}
       >
         <span className="flex items-center gap-1.5 text-sm font-semibold">
-          {on && <Check className="size-3.5 text-primary" aria-hidden />}
+          <Check className={cn('size-3.5 text-primary', !on && 'opacity-0')} aria-hidden />
           {title}
           {eab && <span className="rounded-sm bg-subtle px-1 text-xs font-normal">EAB</span>}
         </span>

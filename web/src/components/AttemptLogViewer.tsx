@@ -12,6 +12,7 @@ import { docsHref, type HelpKey } from '@/lib/help';
 import type { Tone } from '@/lib/status';
 import { fmtDateTime, fmtDuration } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import { StableLabel } from '@/components/StableLabel';
 import { HelpTip } from './HelpTip';
 import { ToneChip } from './StatusChip';
 
@@ -74,7 +75,7 @@ function StepRow({ step, expanded, extra }: { step: AttemptStep; expanded: boole
         {dur && <span className="text-xs text-ink-muted">{dur}</span>}
         {step.message && !skipped && !expanded && (
           <Button variant="link" size="sm" className="h-auto px-0" aria-expanded={open} onClick={() => setOverride(!open)}>
-            {open ? 'Hide details' : 'Details'}
+            <StableLabel labels={['Details', 'Hide details']} current={open ? 'Hide details' : 'Details'} />
           </Button>
         )}
       </div>
@@ -199,7 +200,10 @@ export function AttemptLogViewer({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button variant="outline" size="sm" onClick={() => setShowAll(!showAll)}>
-                      {capped ? `Show all ${matched.length.toLocaleString()} lines` : `Show last ${LOG_LINE_CAP} lines`}
+                      <StableLabel
+                        labels={[`Show all ${matched.length.toLocaleString()} lines`, `Show last ${LOG_LINE_CAP} lines`]}
+                        current={capped ? `Show all ${matched.length.toLocaleString()} lines` : `Show last ${LOG_LINE_CAP} lines`}
+                      />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>{capped ? 'Render every line of the log; long logs may be slow.' : 'Go back to the newest lines only.'}</TooltipContent>
