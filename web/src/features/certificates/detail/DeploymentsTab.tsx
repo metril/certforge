@@ -20,11 +20,13 @@ import { DELIVERY_LABEL, fileRows, type Connection } from '@/lib/clientStatus';
 import { useMe } from '@/lib/org';
 import { can } from '@/lib/permissions';
 import { RUNS_ON_META } from '@/lib/targets';
+import { relTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { ClientWriteTip } from '@/features/clients/detail/ClientWriteTip';
 
 const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 md:min-h-9 md:py-1';
-const COLS = 'md:grid-cols-[minmax(0,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(0,120px)_minmax(0,120px)_minmax(120px,160px)_112px]';
+// State is fixed: its widest content ("Deployed" chip with help, plus the error button) is 140px.
+const COLS = 'md:grid-cols-[minmax(64px,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(0,120px)_140px_minmax(120px,160px)_112px]';
 
 const versionNote = (versionId: string | null | undefined, cert: Certificate) =>
   !versionId ? 'No version yet' : versionId === cert.currentVersion?.id ? 'Current version' : 'Older version';
@@ -43,6 +45,13 @@ function installedNote(d: CertificateDeployment, cert: Certificate): { version: 
 // matching what the list/detail/Overview show for the same client.
 const connectionKind = (d: CertificateDeployment): Connection => (d.clientStatus === 'revoked' ? 'revoked' : d.clientOnline ? 'online' : 'offline');
 
+// A server grant's versionId is what is deployed or being deployed, so it names
+// the installed version only once the status is deployed.
+function serverInstalled(sd: Grant['serverDeployment'], cert: Certificate): string {
+  if (sd?.status === 'deployed') return versionNote(sd.versionId, cert);
+  return sd?.deployedAt ? `Last deployed ${relTime(sd.deployedAt)}` : 'Not installed yet';
+}
+
 function InstalledNote({ note }: { note: ReturnType<typeof installedNote> }) {
   return (
     <span className="grid min-w-0 text-xs leading-tight text-ink-muted">
@@ -52,13 +61,13 @@ function InstalledNote({ note }: { note: ReturnType<typeof installedNote> }) {
   );
 }
 
-/** The last deploy error in full, by click or keyboard (the chip's tooltip is hover-only). */
-function LastError({ error }: { error: string }) {
+/** The last deploy error or drift details in full, by click or keyboard (the chip's tooltip is hover-only). */
+function LastError({ error, drift }: { error: string; drift: boolean }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <IconButton type="button" variant="ghost" size="icon-sm" className="size-6 shrink-0" label="Show error">
-          <CircleAlert className="size-3.5 text-failed" aria-hidden />
+        <IconButton type="button" variant="ghost" size="icon-sm" className="size-6 shrink-0" label={drift ? 'Show details' : 'Show error'}>
+          <CircleAlert className={cn('size-3.5', drift ? 'text-drift' : 'text-failed')} aria-hidden />
         </IconButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-2">
@@ -106,7 +115,19 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
     <ErrorState message={`Couldn't load ${partial.what}. ${partial.x.error ? errorMessage(partial.x.error) : ''}`} onRetry={() => void partial.x.refetch()} />
   );
   if (clientRows.length === 0 && serverRows.length === 0) {
-    if (partialError) return partialError;
+    // A failed refetch keeps its cached empty data: still not proof that nothing holds the certificate.
+    const errored = [
+      { what: 'client deployments', x: q },
+      { what: 'server-run targets', x: s },
+    ].filter(({ x }) => x.isError || failed(x));
+    if (errored.length > 0) {
+      return (
+        <ErrorState
+          message={`Couldn't load ${errored.map((e) => e.what).join(' and ')}. ${errored[0]!.x.error ? errorMessage(errored[0]!.x.error) : ''}`}
+          onRetry={() => errored.forEach((e) => void e.x.refetch())}
+        />
+      );
+    }
     return (
       <EmptyState message="Not granted to any client or server-run target yet.">
         <div className="flex flex-wrap gap-2">
@@ -133,13 +154,13 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
         <span className="inline-flex items-center gap-1">
           Client <HelpTip id="cert.deployments" />
         </span>
-        <span>Site</span>
+        <span className="truncate">Site</span>
         <span>Delivery</span>
-        <span className="inline-flex items-center gap-1">
-          Layout <HelpTip id="grant.layout" />
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <span className="truncate">Layout</span> <HelpTip id="grant.layout" />
         </span>
-        <span className="inline-flex items-center gap-1">
-          Target <HelpTip id="grant.target" />
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <span className="truncate">Target</span> <HelpTip id="grant.target" />
         </span>
         <span>State</span>
         <span>Installed</span>
@@ -188,7 +209,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
             <li key={g.id} className={cn(ROW, COLS)}>
               <span className="flex min-w-0 items-center gap-1.5 text-ink-muted">
                 <ServerIcon className="size-3.5 shrink-0" aria-hidden />
-                {RUNS_ON_META.server.label}
+                <span className="truncate">{RUNS_ON_META.server.label}</span>
               </span>
               <span className="text-ink-muted">–</span>
               <span>{DELIVERY_LABEL[g.delivery]}</span>
@@ -196,9 +217,9 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
               <DeliveryRef orgSlug={orgSlug} kind="targets" id={g.deployTargetId} name={g.deployTargetName ?? null} />
               <span className="flex items-center gap-1">
                 {sd ? <ServerDeploymentChip status={sd.status} lastError={sd.lastError} withHelp /> : <span className="text-ink-muted">–</span>}
-                {sd?.status === 'failed' && sd.lastError && <LastError error={sd.lastError} />}
+                {sd?.lastError && <LastError error={sd.lastError} drift={sd.status === 'drift'} />}
               </span>
-              <InstalledNote note={{ version: versionNote(sd?.versionId, cert) }} />
+              <InstalledNote note={{ version: serverInstalled(sd, cert) }} />
               <ClientWriteTip canWrite={canWrite} revoked={false} side="left">
                 <Button size="sm" variant="outline" disabled={!canWrite || redeploying(g.id)} onClick={() => redeploy.mutate(g.id)}>
                   <RotateCw className="size-3.5" aria-hidden />
