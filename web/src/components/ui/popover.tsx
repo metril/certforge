@@ -3,11 +3,17 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Popover as PopoverPrimitive } from "radix-ui"
+import { TriggerContext, useCloseAutoFocus, useTriggerRef } from "./focus-return"
 
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
+  const trigger = React.useRef<HTMLElement>(null)
+  return (
+    <TriggerContext.Provider value={trigger}>
+      <PopoverPrimitive.Root data-slot="popover" {...props} />
+    </TriggerContext.Provider>
+  )
 }
 
 // C1: forwardRef so an `asChild` trigger (e.g. a Button) still gets a real
@@ -17,14 +23,15 @@ const PopoverTrigger = React.forwardRef<
   React.ComponentRef<typeof PopoverPrimitive.Trigger>,
   React.ComponentProps<typeof PopoverPrimitive.Trigger>
 >(function PopoverTrigger({ ...props }, ref) {
-  return <PopoverPrimitive.Trigger ref={ref} data-slot="popover-trigger" {...props} />
+  return <PopoverPrimitive.Trigger ref={useTriggerRef(ref)} data-slot="popover-trigger" {...props} />
 })
 PopoverTrigger.displayName = "PopoverTrigger"
 
 const PopoverContent = React.forwardRef<
   React.ComponentRef<typeof PopoverPrimitive.Content>,
   React.ComponentProps<typeof PopoverPrimitive.Content>
->(function PopoverContent({ className, align = "center", sideOffset = 4, ...props }, ref) {
+>(function PopoverContent({ className, align = "center", sideOffset = 4, onCloseAutoFocus, ...props }, ref) {
+  const closeAutoFocus = useCloseAutoFocus(onCloseAutoFocus)
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -37,6 +44,7 @@ const PopoverContent = React.forwardRef<
           className
         )}
         {...props}
+        onCloseAutoFocus={closeAutoFocus}
       />
     </PopoverPrimitive.Portal>
   )

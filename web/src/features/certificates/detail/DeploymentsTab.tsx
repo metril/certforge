@@ -13,6 +13,7 @@ import { EntityLink } from '@/components/EntityLink';
 import { ErrorState } from '@/components/ErrorState';
 import { HelpTip } from '@/components/HelpTip';
 import { IconButton } from '@/components/IconButton';
+import { Truncate } from '@/components/Truncate';
 import { ServerDeploymentChip } from '@/components/ServerDeploymentChip';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -95,9 +96,16 @@ function LastError({ error, drift }: { error: string; drift: boolean }) {
 /** A layout or target name linking to its Delivery sheet; "–" when the grant has none. */
 function DeliveryRef({ orgSlug, kind, id, name }: { orgSlug: string; kind: 'layouts' | 'targets'; id: string | null; name: string | null }) {
   if (!id) return <span className="text-ink-muted">–</span>;
-  const cls = 'truncate hover:underline';
-  if (kind === 'targets') return <Link to="/o/$org/delivery/targets/$id/$tab" params={{ org: orgSlug, id, tab: 'overview' }} className={cls}>{name ?? id}</Link>;
-  return <Link to="/o/$org/delivery/layouts/$id/edit" params={{ org: orgSlug, id }} className={cls}>{name ?? id}</Link>;
+  const cls = 'block truncate hover:underline';
+  return (
+    <Truncate>
+      {kind === 'targets' ? (
+        <Link to="/o/$org/delivery/targets/$id/$tab" params={{ org: orgSlug, id, tab: 'overview' }} className={cls}>{name ?? id}</Link>
+      ) : (
+        <Link to="/o/$org/delivery/layouts/$id/edit" params={{ org: orgSlug, id }} className={cls}>{name ?? id}</Link>
+      )}
+    </Truncate>
+  );
 }
 
 export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; orgId: string; orgSlug: string }) {
@@ -186,22 +194,25 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
       <ul aria-label="Deployments" className="grid">
         {clientRows.map((d) => (
           <li key={d.grantId} className={cn(ROW, COLS)}>
-            <span className="flex min-w-0 items-center gap-2">
-              <Link
-                to="/o/$org/clients/$id/$tab"
-                params={{ org: orgSlug, id: d.clientId, tab: 'certificates' }}
-                search={{ open: d.grantId }}
-                className="truncate font-semibold hover:underline"
-              >
-                {d.clientName}
-              </Link>
-              <ConnectionDot client={{ status: d.clientStatus, online: d.clientOnline, lastSeen: null }} kind={connectionKind(d)} />
+            {/* The first track can be too narrow for name and status side by side, so the grid stacks them. */}
+            <span className="flex min-w-0 items-center gap-2 lg:flex-col lg:items-start lg:gap-0">
+              <Truncate className="lg:w-full">
+                <Link
+                  to="/o/$org/clients/$id/$tab"
+                  params={{ org: orgSlug, id: d.clientId, tab: 'certificates' }}
+                  search={{ open: d.grantId }}
+                  className="block truncate font-semibold hover:underline"
+                >
+                  {d.clientName}
+                </Link>
+              </Truncate>
+              <ConnectionDot client={{ status: d.clientStatus, online: d.clientOnline, lastSeen: null }} kind={connectionKind(d)} className="shrink-0 lg:text-xs" />
             </span>
-            <span className="truncate">
-              <EntityLink kind="site" id={d.siteId} orgId={orgId}>
+            <Truncate>
+              <EntityLink kind="site" id={d.siteId} orgId={orgId} className="block truncate">
                 {siteName(d.siteId)}
               </EntityLink>
-            </span>
+            </Truncate>
             <span>{DELIVERY_LABEL[d.delivery]}</span>
             <DeliveryRef orgSlug={orgSlug} kind="layouts" id={d.layoutId} name={d.layoutName} />
             <DeliveryRef orgSlug={orgSlug} kind="targets" id={d.deployTargetId} name={d.deployTargetName} />
