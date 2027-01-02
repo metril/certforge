@@ -263,7 +263,7 @@ export const help = {
   'overview.page': { text: 'Certificate health at a glance: status counts, what needs attention, upcoming expiries and recent activity.', learnMore: 'guide/overview.md#overview' },
   'overview.attention': { text: 'Expired, waiting on you, failing, overdue, not deployed or offline, most urgent first.', learnMore: 'guide/overview.md#overview' },
   'attention.monitor': { text: 'An external monitor sees the wrong certificate or cannot connect.', learnMore: 'guide/alerts.md#states' },
-  'cert.deployments': { text: 'One row per client holding this certificate, with what its agent installed.', learnMore: 'guide/agents.md#grants-and-reconcile' },
+  'cert.deployments': { text: 'One row per client or server-run target holding this certificate, with the version installed there.', learnMore: 'guide/agents.md#grants-and-reconcile' },
   'overview.activity': { text: 'The last 20 audit events here. Open one to see what changed.', learnMore: 'guide/audit.md#audit-log' },
   'user.source': { text: 'The identity provider that signed the user in, or Local for the break-glass admin.' },
   'user.groups': { text: 'Groups from the user’s last single sign-on. Group bindings match these.' },

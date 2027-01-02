@@ -1,30 +1,37 @@
 import { Card } from '@/components/Card';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { RotateCw } from 'lucide-react';
+import { CircleAlert, RotateCw } from 'lucide-react';
 import { errorMessage } from '@/api/errors';
-import { certificateDeploymentsQuery, useRedeployGrant } from '@/api/queries/grants';
+import { certificateDeploymentsQuery, certificateServerGrantsQuery, useRedeployGrant } from '@/api/queries/grants';
 import { sitesQuery } from '@/api/queries/sites';
-import type { Certificate, CertificateDeployment } from '@/api/types';
+import type { Certificate, CertificateDeployment, Grant } from '@/api/types';
 import { ConnectionDot } from '@/components/ConnectionDot';
 import { DeploymentChip } from '@/components/DeploymentChip';
 import { EmptyState } from '@/components/EmptyState';
 import { EntityLink } from '@/components/EntityLink';
 import { ErrorState } from '@/components/ErrorState';
 import { HelpTip } from '@/components/HelpTip';
+import { IconButton } from '@/components/IconButton';
+import { ServerDeploymentChip } from '@/components/ServerDeploymentChip';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DELIVERY_LABEL, fileRows, type Connection } from '@/lib/clientStatus';
 import { useMe } from '@/lib/org';
 import { can } from '@/lib/permissions';
+import { RUNS_ON_META } from '@/lib/targets';
 import { cn } from '@/lib/utils';
 import { ClientWriteTip } from '@/features/clients/detail/ClientWriteTip';
-import { failedWithoutData } from '@/lib/queryState';
 
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 md:min-h-9 md:py-1';
 const COLS = 'md:grid-cols-[minmax(0,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(0,120px)_minmax(0,120px)_minmax(120px,160px)_112px]';
 
+const versionNote = (versionId: string | null | undefined, cert: Certificate) =>
+  !versionId ? 'No version yet' : versionId === cert.currentVersion?.id ? 'Current version' : 'Older version';
+
 function installedNote(d: CertificateDeployment, cert: Certificate): { version: string; files?: string; mismatch?: boolean } {
-  if (!d.deployment.versionId) return { version: 'No version yet' };
-  const version = d.deployment.versionId === cert.currentVersion?.id ? 'Current version' : 'Older version';
+  const version = versionNote(d.deployment.versionId, cert);
+  if (!d.deployment.versionId) return { version };
   if (!d.deployment.reportedAt) return { version };
   const ok = fileRows(d.deployment).filter((r) => r.match === 'ok').length;
   return { version, files: `${ok}/${d.deployment.expected.length} files match`, mismatch: ok < d.deployment.expected.length };
@@ -45,6 +52,22 @@ function InstalledNote({ note }: { note: ReturnType<typeof installedNote> }) {
   );
 }
 
+/** The last deploy error in full, by click or keyboard (the chip's tooltip is hover-only). */
+function LastError({ error }: { error: string }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <IconButton type="button" variant="ghost" size="icon-sm" className="size-6 shrink-0" label="Show error">
+          <CircleAlert className="size-3.5 text-failed" aria-hidden />
+        </IconButton>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-2">
+        <p className="max-h-60 overflow-y-auto break-words text-xs">{error}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** A layout or target name linking to its Delivery sheet; "–" when the grant has none. */
 function DeliveryRef({ orgSlug, kind, id, name }: { orgSlug: string; kind: 'layouts' | 'targets'; id: string | null; name: string | null }) {
   if (!id) return <span className="text-ink-muted">–</span>;
@@ -58,23 +81,52 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
   const allowed = can(me, 'clients:read', orgId);
   const canWrite = can(me, 'clients:write', orgId);
   const q = useQuery({ ...certificateDeploymentsQuery(orgId, cert.id), enabled: allowed });
+  const s = useQuery({ ...certificateServerGrantsQuery(orgId, cert.id), enabled: allowed });
   const { data: sites = [] } = useQuery({ ...sitesQuery(orgId), enabled: allowed });
   const redeploy = useRedeployGrant(orgId);
   if (!allowed) return <EmptyState message="Needs the clients:read permission." />;
-  if (failedWithoutData(q)) return <ErrorState message={`Couldn't load deployments. ${errorMessage(q.error)}`} onRetry={() => void q.refetch()} />;
-  if (q.isPending) return <p className="text-ink-muted">Loading…</p>;
-  if (q.data.length === 0) {
+  // errorUpdateCount keeps a failed side's error up while its retry is in flight, instead of falling back to Loading.
+  const failed = (x: typeof q | typeof s) => x.data === undefined && x.errorUpdateCount > 0;
+  if ((q.isPending && !failed(q)) || (s.isPending && !failed(s))) return <p className="text-ink-muted">Loading…</p>;
+  if (failed(q) && failed(s)) {
     return (
-      <EmptyState message="Not granted to any client yet.">
-        <Button asChild variant="outline">
-          <Link to="/o/$org/clients" params={{ org: orgSlug }}>
-            Open clients
-          </Link>
-        </Button>
+      <ErrorState
+        message={`Couldn't load deployments. ${errorMessage(q.error ?? s.error)}`}
+        onRetry={() => {
+          void q.refetch();
+          void s.refetch();
+        }}
+      />
+    );
+  }
+  const clientRows = q.data ?? [];
+  const serverRows = [...(s.data ?? [])].sort((a: Grant, b: Grant) => (a.deployTargetName ?? '').localeCompare(b.deployTargetName ?? ''));
+  const partial = failed(q) ? { what: 'client deployments', x: q } : failed(s) ? { what: 'server-run targets', x: s } : null;
+  const partialError = partial && (
+    <ErrorState message={`Couldn't load ${partial.what}. ${partial.x.error ? errorMessage(partial.x.error) : ''}`} onRetry={() => void partial.x.refetch()} />
+  );
+  if (clientRows.length === 0 && serverRows.length === 0) {
+    if (partialError) return partialError;
+    return (
+      <EmptyState message="Not granted to any client or server-run target yet.">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/o/$org/clients" params={{ org: orgSlug }}>
+              Open clients
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/o/$org/delivery/targets" params={{ org: orgSlug }}>
+              Open deploy targets
+            </Link>
+          </Button>
+        </div>
       </EmptyState>
     );
   }
-  const siteName = (id: string | null) => (id ? (sites.find((s) => s.id === id)?.name ?? '–') : '–');
+  const siteName = (id: string | null) => (id ? (sites.find((x) => x.id === id)?.name ?? '–') : '–');
+  const redeploying = (id: string) => redeploy.isPending && redeploy.variables === id;
+  const ServerIcon = RUNS_ON_META.server.icon;
   return (
     <Card className="grid gap-2 p-4">
       <div className={cn('hidden gap-3 border-b border-border pb-1 text-xs text-ink-muted md:grid', COLS)}>
@@ -94,8 +146,8 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
         <span />
       </div>
       <ul aria-label="Deployments" className="grid">
-        {q.data.map((d) => (
-          <li key={d.grantId} className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 md:min-h-9 md:py-1', COLS)}>
+        {clientRows.map((d) => (
+          <li key={d.grantId} className={cn(ROW, COLS)}>
             <span className="flex min-w-0 items-center gap-2">
               <Link
                 to="/o/$org/clients/$id/$tab"
@@ -121,7 +173,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
               <Button
                 size="sm"
                 variant="outline"
-                disabled={!canWrite || d.clientStatus === 'revoked' || (redeploy.isPending && redeploy.variables === d.grantId)}
+                disabled={!canWrite || d.clientStatus === 'revoked' || redeploying(d.grantId)}
                 onClick={() => redeploy.mutate(d.grantId)}
               >
                 <RotateCw className="size-3.5" aria-hidden />
@@ -130,7 +182,34 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
             </ClientWriteTip>
           </li>
         ))}
+        {serverRows.map((g) => {
+          const sd = g.serverDeployment;
+          return (
+            <li key={g.id} className={cn(ROW, COLS)}>
+              <span className="flex min-w-0 items-center gap-1.5 text-ink-muted">
+                <ServerIcon className="size-3.5 shrink-0" aria-hidden />
+                {RUNS_ON_META.server.label}
+              </span>
+              <span className="text-ink-muted">–</span>
+              <span>{DELIVERY_LABEL[g.delivery]}</span>
+              <DeliveryRef orgSlug={orgSlug} kind="layouts" id={g.layoutId} name={g.layoutName ?? null} />
+              <DeliveryRef orgSlug={orgSlug} kind="targets" id={g.deployTargetId} name={g.deployTargetName ?? null} />
+              <span className="flex items-center gap-1">
+                {sd ? <ServerDeploymentChip status={sd.status} lastError={sd.lastError} withHelp /> : <span className="text-ink-muted">–</span>}
+                {sd?.status === 'failed' && sd.lastError && <LastError error={sd.lastError} />}
+              </span>
+              <InstalledNote note={{ version: versionNote(sd?.versionId, cert) }} />
+              <ClientWriteTip canWrite={canWrite} revoked={false} side="left">
+                <Button size="sm" variant="outline" disabled={!canWrite || redeploying(g.id)} onClick={() => redeploy.mutate(g.id)}>
+                  <RotateCw className="size-3.5" aria-hidden />
+                  Redeploy
+                </Button>
+              </ClientWriteTip>
+            </li>
+          );
+        })}
       </ul>
+      {partialError}
     </Card>
   );
 }

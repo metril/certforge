@@ -483,6 +483,8 @@ Each grant shows a status:
 | Deployed | The current version is in Vault. The time of the deploy is shown. |
 | Failed | The last attempt failed. Hover for the error. CertForge retries up to 5 times. |
 
+The certificate's **Deployments** tab lists the same grant with its status and **Redeploy**, and the certificate page counts it under **Used by**.
+
 A new certificate version, **Redeploy** and a changed layout all mark the grant Pending and start a new deploy. A grant on a certificate with no version yet stays Pending until one exists.
 
 Per grant, three icon buttons sit on the row:

@@ -56,6 +56,16 @@ export const targetGrantsQuery = (orgId: string, targetId: string) =>
     refetchInterval: (q) => livePoll(!!q.state.data?.some((g) => g.serverDeployment?.status === 'pending')),
   });
 
+// A certificate's server grants: its client rows come from
+// certificateDeploymentsQuery, which never lists server-run targets.
+export const certificateServerGrantsQuery = (orgId: string, certId: string) =>
+  queryOptions({
+    queryKey: ['grants', orgId, 'certificate', certId],
+    queryFn: async () =>
+      (await call(api.GET('/orgs/{orgId}/grants', { params: { path: { orgId }, query: { certificateId: certId } } }))).items.filter((g) => g.runsOn === 'server'),
+    refetchInterval: (q) => livePoll(!!q.state.data?.some((g) => g.serverDeployment?.status === 'pending')),
+  });
+
 /** Anything that changes a grant moves client counts, deployments and the
  * certificates list's Grants column. A server grant also moves its own
  * deploy target's `grantCount` (Delete blocking, "Used by") and, when it
