@@ -172,3 +172,24 @@ it('Global scope has no Override switch: it edits the shipped value in place and
   expect(screen.getByTestId('v')).toHaveTextContent('null');
   expect(screen.getByLabelText('editor')).toHaveValue('ec256');
 });
+
+it('a Global field keeps the Reset slot, so storing a value does not move the editor', async () => {
+  function G() {
+    const [v, setV] = useState<string | null>(null);
+    return (
+      <InheritableField<string> id="kt" label="Key type" level="global" value={v} inherited={{ value: 'ec256', source: 'default' }} initial="rsa2048" display={(x) => x} editor={(x, set) => <input aria-label="editor" value={x} onChange={(e) => set(e.target.value)} />} onChange={setV} />
+    );
+  }
+  const { user } = renderUI(<G />);
+  expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+  const slot = screen.getByText('Reset').closest('button');
+  expect(slot).toHaveClass('invisible');
+  await user.type(screen.getByLabelText('editor'), 'x');
+  expect(screen.getByRole('button', { name: 'Reset' })).not.toHaveClass('invisible');
+});
+
+it('keeps the Override switch at the end of its row, after the state text', () => {
+  renderUI(<H />);
+  const toggle = screen.getByRole('switch', { name: 'Override Key type' });
+  expect(toggle.parentElement!.lastElementChild).toBe(toggle);
+});

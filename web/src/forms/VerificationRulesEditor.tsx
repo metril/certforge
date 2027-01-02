@@ -112,7 +112,6 @@ function RuleRow({ id, index, rule, credentials, clients, agentModes, onUpdate, 
         />
         <SegmentedControl<VerificationMethod>
           aria-label={`Rule ${n} method`}
-          size="sm"
           value={rule.method}
           onChange={onSetMethod}
           options={methodOptions(agentModes)}
@@ -140,7 +139,7 @@ function RuleRow({ id, index, rule, credentials, clients, agentModes, onUpdate, 
         )}
         {rule.method === 'http-01' && (
           <span className="flex items-center gap-1">
-            <SegmentedControl<ChallengeVia> aria-label={`Rule ${n} served by`} size="sm" value={via ?? 'server'} onChange={onSetVia} options={viaOptions(agentModes)} />
+            <SegmentedControl<ChallengeVia> aria-label={`Rule ${n} served by`} value={via ?? 'server'} onChange={onSetVia} options={viaOptions(agentModes)} />
             <HelpTip id="rules.via" />
           </span>
         )}
@@ -157,14 +156,23 @@ function RuleRow({ id, index, rule, credentials, clients, agentModes, onUpdate, 
             <HelpTip id={rule.method === 'tls-alpn-01' ? 'rules.tlsalpn01' : 'rules.client'} />
           </div>
         )}
-        {showAdvanced && (
-          <Button type="button" variant="ghost" size="sm" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)}>
+        {/* Pinned to the row's end, Advanced's space kept, so neither moves with the method. */}
+        <div className="ml-auto flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            className={cn(!showAdvanced && 'invisible')}
+            aria-hidden={showAdvanced ? undefined : true}
+            tabIndex={showAdvanced ? undefined : -1}
+            aria-expanded={advanced}
+            onClick={() => setAdvanced((a) => !a)}
+          >
             Advanced
           </Button>
-        )}
-        <IconButton type="button" variant="ghost" size="icon" label={`Remove rule ${n}`} onClick={onRemove}>
-          <X className="size-4" aria-hidden />
-        </IconButton>
+          <IconButton type="button" variant="ghost" size="icon" label={`Remove rule ${n}`} onClick={onRemove}>
+            <X className="size-4" aria-hidden />
+          </IconButton>
+        </div>
       </div>
       {matchErr && (
         <p id={errorId} role="alert" className="flex items-center gap-1 pl-11 text-xs">

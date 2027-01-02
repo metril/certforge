@@ -13,6 +13,7 @@ import { Stepper } from '@/components/Stepper';
 import { Wordmark } from '@/components/Wordmark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { StableLabel } from '@/components/StableLabel';
 import { SLUG_RE, toSlug } from './slug';
 
 const STEPS = ['Admin password', 'Base URL', 'Encryption key', 'First organization'];
@@ -184,7 +185,7 @@ export function SetupWizard() {
               {(readiness.isError || (readiness.data && !kekOk)) && (
                 <Button type="button" variant="outline" className="w-fit" disabled={readiness.isFetching} onClick={() => void readiness.refetch()}>
                   <RotateCw className="size-4" aria-hidden />
-                  {readiness.isFetching ? 'Checking…' : 'Check again'}
+                  <StableLabel labels={['Check again', 'Checking…']} current={readiness.isFetching ? 'Checking…' : 'Check again'} />
                 </Button>
               )}
             </section>
@@ -230,7 +231,7 @@ export function SetupWizard() {
               </Button>
             )}
             <Button type="submit" disabled={!canNext || complete.isPending}>
-              {step < 3 ? 'Next' : complete.isPending ? 'Finishing…' : 'Finish setup'}
+              <StableLabel labels={['Next', 'Finish setup', 'Finishing…']} current={step < 3 ? 'Next' : complete.isPending ? 'Finishing…' : 'Finish setup'} />
             </Button>
           </div>
         </form>

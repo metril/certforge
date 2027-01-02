@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { HelpKey } from '@/lib/help';
+import { cn } from '@/lib/utils';
 import { UnsetValue, type Unset } from './UnsetValue';
 
 /** One level's value for a field, shown in the source badge's popover. */
@@ -53,6 +54,9 @@ type Props<T> = {
   /** The reason the caller cannot edit (e.g. a missing permission): every control of the field renders disabled behind a tooltip giving it. */
   readOnly?: string;
 };
+
+/** The editor fills its own column, so nothing it shows moves the button beside it. */
+const EDITOR_ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3';
 
 /** Disables every control of an editor at once (native fieldset semantics) and explains why on hover or focus. */
 function ReadOnlyGate({ reason, children }: { reason?: string; children: ReactNode }) {
@@ -182,6 +186,10 @@ export function InheritableField<T>({ id, label, help, value, inherited, chain, 
           <FieldSourceBadge effective={effective} level={level} links={links} entries={entries} />
         )}
         <div className="ml-auto flex items-center gap-2">
+          {/* Before the switch, so the switch stays put at the row's end whatever this says. */}
+          <span className="text-sm text-ink-muted" aria-hidden>
+            {overridden ? 'Set here' : switchDisabled && !readOnly ? overrideDisabled : null}
+          </span>
           <Label htmlFor={`${id}-override`} className="text-ink-muted">
             Override
           </Label>
@@ -194,15 +202,14 @@ export function InheritableField<T>({ id, label, help, value, inherited, chain, 
               onCheckedChange={(on) => onChange(on ? ((inherited.value ?? initial) as T) : null)}
             />
           </PermissionTip>
-          <span className="text-sm text-ink-muted" aria-hidden>
-            {overridden ? 'Set here' : switchDisabled && !readOnly ? overrideDisabled : null}
-          </span>
         </div>
       </div>
       {overridden ? (
         <div className="grid gap-1.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <ReadOnlyGate reason={readOnly}>{editor(value as T, (v) => onChange(v))}</ReadOnlyGate>
+          <div className={EDITOR_ROW}>
+            <div className="min-w-0">
+              <ReadOnlyGate reason={readOnly}>{editor(value as T, (v) => onChange(v))}</ReadOnlyGate>
+            </div>
             <Button type="button" variant="link" size="sm" className="px-0" disabled={!!readOnly} onClick={() => onChange(null)}>
               Use {SOURCE_LABEL[next]} value
             </Button>
@@ -235,7 +242,11 @@ function BaseField<T>({ id, label, help, value, inherited, builtinState, unset, 
   void display;
   let body: ReactNode;
   if (shown !== undefined) {
-    body = <ReadOnlyGate reason={readOnly}>{editor(shown, (v) => onChange(v))}</ReadOnlyGate>;
+    body = (
+      <div className="min-w-0 flex-1">
+        <ReadOnlyGate reason={readOnly}>{editor(shown, (v) => onChange(v))}</ReadOnlyGate>
+      </div>
+    );
   } else if (unknownShipped && builtinState === 'loading') {
     body = <span role="status" aria-label="Loading default" className="inline-block h-3 w-24 animate-pulse rounded-sm bg-subtle align-middle" />;
   } else if (unknownShipped && builtinState === 'error') {
@@ -262,12 +273,22 @@ function BaseField<T>({ id, label, help, value, inherited, builtinState, unset, 
         {help && <HelpTip id={help} label={typeof label === 'string' ? label : undefined} />}
       </div>
       <div className="grid gap-1.5">
-        <div className="flex flex-wrap items-center gap-3">
-          {body}
-          {stored && (
+        <div className={EDITOR_ROW}>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">{body}</div>
+          {shown !== undefined && (
+            // Kept while there is nothing to reset, so storing a value does not move the editor.
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" disabled={!!readOnly} onClick={() => onChange(null)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={cn(!stored && 'invisible')}
+                  aria-hidden={stored ? undefined : true}
+                  tabIndex={stored ? undefined : -1}
+                  disabled={!!readOnly}
+                  onClick={() => onChange(null)}
+                >
                   Reset
                 </Button>
               </TooltipTrigger>

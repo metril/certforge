@@ -26,7 +26,7 @@ test('entity links: certificate to CA, target to credential, credential back to 
   await page.getByRole('button', { name: 'Add credential' }).first().click();
   const add = page.getByRole('dialog', { name: 'Add credential' });
   await add.getByLabel('Name', { exact: true }).fill(cred);
-  await add.getByRole('radio', { name: 'Password' }).click();
+  await add.getByRole('radio', { name: 'Password', exact: true }).click();
   await add.getByLabel('Username', { exact: true }).fill('certforge');
   await add.getByLabel('Password', { exact: true }).fill('link-secret');
   await add.getByRole('button', { name: 'Save credential' }).click();

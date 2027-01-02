@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { StableLabel } from '@/components/StableLabel';
 import { oidcErrorMessage, ssoHref } from './oidcError';
 
 function Alert({ id, children }: { id?: string; children: string }) {
@@ -62,7 +63,7 @@ export function LoginPage({ redirectTo, error: oidcError }: { redirectTo: string
         {error && <Alert id="login-error">{error}</Alert>}
       </div>
       <Button type="submit" variant={sso ? 'outline' : 'default'} disabled={!password || login.isPending}>
-        {login.isPending ? 'Signing in…' : 'Sign in'}
+        <StableLabel labels={['Sign in', 'Signing in…']} current={login.isPending ? 'Signing in…' : 'Sign in'} />
       </Button>
     </form>
   );

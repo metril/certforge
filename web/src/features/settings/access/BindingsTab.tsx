@@ -204,15 +204,17 @@ export function BindingsTab() {
             { value: 'apikey', label: 'API keys' },
           ]}
         />
-        <Combobox
-          aria-label="Org"
-          clearable
-          value={search.orgId}
-          onChange={(v) => void navigate({ search: (prev) => ({ ...prev, orgId: v }), replace: true })}
-          options={orgOptions}
-          placeholder="Filter by org"
-          emptyText="No org matches."
-        />
+        <div className="w-48">
+          <Combobox
+            aria-label="Org"
+            clearable
+            value={search.orgId}
+            onChange={(v) => void navigate({ search: (prev) => ({ ...prev, orgId: v }), replace: true })}
+            options={orgOptions}
+            placeholder="Filter by org"
+            emptyText="No org matches."
+          />
+        </div>
         <div className="ml-auto">{add}</div>
       </div>
       <div className="flex flex-wrap items-center gap-3">

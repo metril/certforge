@@ -17,7 +17,8 @@ function ListArrayField({ fieldPathId, formData, onChange, schema, uiSchema, dis
       // so the two must match for the label to target this input.
       id={fieldPathId.$id}
       aria-label={typeof schema.title === 'string' ? schema.title : undefined}
-      value={Array.isArray(formData) ? (formData as string[]) : []}
+      // RJSF pads a `minItems` array with undefined; those are not entries.
+      value={Array.isArray(formData) ? (formData as unknown[]).filter((v): v is string => typeof v === 'string') : []}
       // Fix round 1 (Critical): an empty path means "replace the root" in
       // RJSF 6.10 (Form.onChange merges at fieldPathId's OWN path, not at
       // root) — passing [] here silently replaced the whole form's data

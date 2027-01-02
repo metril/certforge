@@ -32,8 +32,9 @@ export function Field({ id, label, help, helpText, optional, error, children, cl
         })
       : children;
   return (
-    <div className={cn('grid gap-1.5', className)}>
-      <div className="flex items-center gap-1.5">
+    <div className={cn('grid content-start gap-1.5', className)}>
+      {/* One height with or without a help icon, so fields side by side stay level. */}
+      <div className="flex min-h-5 items-center gap-1.5">
         <Label htmlFor={id}>{label}</Label>
         {optional && <span className="text-xs text-ink-muted">Optional</span>}
         {(help || helpText) && <HelpTip id={help} text={helpText} label={typeof label === 'string' ? label : undefined} />}

@@ -249,6 +249,7 @@ docker compose -p certforge-e2e -f deploy/compose.yaml -f deploy/compose.test.ya
 
 | Spec | Covers |
 |---|---|
+| `stable-controls.spec.ts` | Every form and filter bar at 1280 and 375 px: typing keeps focus, no control changes size or place when a value is picked, cleared or selected, and fields side by side are level. Add new forms to its screen list. |
 | `smoke.spec.ts` | Certificate list, detail, attempts, PEM download, wizard drag at 375 px. |
 | `oidc.spec.ts`, `audit.spec.ts` | Single sign-on; the audit log in both themes, chain chip, diff, CSV export. |
 | `certificates.spec.ts` | PKCS#12 download, upload, import dry run, wizard verification step, issuance defaults. |
