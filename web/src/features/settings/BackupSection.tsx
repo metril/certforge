@@ -11,6 +11,7 @@ import { fieldErrorFromMessage } from '@/forms/uiSchema';
 import { help } from '@/lib/help';
 import { useMe } from '@/lib/org';
 import { can } from '@/lib/permissions';
+import { StableLabel } from '@/components/StableLabel';
 import { BackupStatusCard } from './BackupStatusCard';
 import { SchemaSection } from './SchemaSection';
 
@@ -20,7 +21,7 @@ function BackUpNowButton({ canWrite, running, onClick }: { canWrite: boolean; ru
   const btn = (
     <Button type="button" disabled={!canWrite || running} onClick={onClick}>
       <Download className="size-3.5" aria-hidden />
-      {running ? 'Backing up…' : 'Back up now'}
+      <StableLabel labels={['Back up now', 'Backing up…']} current={running ? 'Backing up…' : 'Back up now'} />
     </Button>
   );
   if (!canWrite) return <PermissionTip allowed={false} action="settings:write">{btn}</PermissionTip>;

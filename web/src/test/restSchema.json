@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "REST API",
+  "description": "Drives any HTTP API through an ordered list of steps (log in, upload the certificate, verify). Runs on the server.",
+  "credentialKinds": [
+    "token",
+    "password"
+  ],
+  "credentialFields": {
+    "token": "secret",
+    "password": "secret"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "url",
+    "steps"
+  ],
+  "properties": {
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "title": "URL",
+      "description": "https base URL of the API. Step paths are joined to it."
+    },
+    "username": {
+      "type": "string",
+      "title": "Username",
+      "description": "Available to steps as {{username}}."
+    },
+    "secret": {
+      "type": "string",
+      "secret": true,
+      "title": "Secret",
+      "description": "Token or password, available to steps as {{secret}}."
+    },
+    "headers": {
+      "type": "object",
+      "title": "Headers",
+      "description": "Sent on every step. Values may use {{username}}, {{secret}} and {{cert.*}}.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "title": "Steps",
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "Run in order. A check step before the first deploy step skips the deploy when the certificate is already installed; a check step after it must pass.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "method",
+          "path"
+        ],
+        "x-order": [
+          "name",
+          "role",
+          "method",
+          "path",
+          "query",
+          "headers",
+          "bodyType",
+          "body",
+          "form",
+          "parts",
+          "expectedStatus",
+          "successPointer",
+          "extract",
+          "certificatePointer",
+          "fingerprintPointer"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "maxLength": 80
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "call",
+              "deploy",
+              "check"
+            ],
+            "default": "call",
+            "title": "Role"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "default": "GET",
+            "title": "Method"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Starts with /. May use variables."
+          },
+          "query": {
+            "type": "object",
+            "title": "Query",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "headers": {
+            "type": "object",
+            "title": "Headers",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "bodyType": {
+            "type": "string",
+            "enum": [
+              "none",
+              "json",
+              "form",
+              "multipart",
+              "raw"
+            ],
+            "default": "none",
+            "title": "Body type"
+          },
+          "body": {
+            "type": "string",
+            "format": "textarea",
+            "title": "Body",
+            "description": "For json and raw bodies."
+          },
+          "form": {
+            "type": "object",
+            "title": "Form fields",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "parts": {
+            "type": "array",
+            "title": "Multipart parts",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "title": "Name"
+                },
+                "value": {
+                  "type": "string",
+                  "format": "textarea",
+                  "title": "Value"
+                },
+                "filename": {
+                  "type": "string",
+                  "title": "Filename"
+                },
+                "contentType": {
+                  "type": "string",
+                  "title": "Content type"
+                }
+              }
+            }
+          },
+          "expectedStatus": {
+            "type": "object",
+            "title": "Expected status",
+            "additionalProperties": false,
+            "properties": {
+              "min": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              }
+            }
+          },
+          "successPointer": {
+            "type": "string",
+            "title": "Success pointer",
+            "description": "JSON pointer to a boolean that must be true."
+          },
+          "extract": {
+            "type": "object",
+            "title": "Extract",
+            "description": "Values to read from the response, used later as {{var.NAME}}.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "path"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "enum": [
+                    "json",
+                    "header",
+                    "cookie"
+                  ]
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "certificatePointer": {
+            "type": "string",
+            "title": "Certificate pointer",
+            "description": "Check steps: JSON pointer to the installed certificate PEM."
+          },
+          "fingerprintPointer": {
+            "type": "string",
+            "title": "Fingerprint pointer",
+            "description": "Check steps: JSON pointer to the installed certificate's SHA-256 or SHA-1 fingerprint."
+          }
+        }
+      }
+    },
+    "caPem": {
+      "type": "string",
+      "format": "pem-bundle",
+      "title": "CA certificate",
+      "description": "PEM certificate(s) to trust for the API's TLS certificate, in addition to the system roots."
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 120,
+      "default": 30,
+      "title": "Timeout (seconds)"
+    }
+  }
+}

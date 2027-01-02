@@ -24,6 +24,7 @@ import { FlowConnectors } from './FlowConnectors';
 import { FlowLane } from './FlowLane';
 import { FlowDetailSheet } from './FlowDetailSheet';
 import { failedWithoutData } from '@/lib/queryState';
+import { StableLabel } from '@/components/StableLabel';
 
 type Kind = FlowNodeData['kind'];
 const KIND_GROUPS: { lane: string; kinds: Kind[] }[] = [
@@ -284,7 +285,7 @@ export function FlowPage() {
       }
       filtersTrailing={
         <Button variant="ghost" size="sm" onClick={() => setCollapsed(allCollapsed ? [] : [...LANE_KEYS])}>
-          {allCollapsed ? 'Expand all' : 'Collapse all'}
+          <StableLabel labels={['Expand all', 'Collapse all']} current={allCollapsed ? 'Expand all' : 'Collapse all'} />
         </Button>
       }
       actions={

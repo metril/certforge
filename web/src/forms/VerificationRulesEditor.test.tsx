@@ -144,3 +144,13 @@ it('strips a typed trailing slash from an agent webroot once it loses focus', as
   await user.tab();
   expect(input).toHaveValue('/srv/acme');
 });
+
+it('pins Advanced and Remove to the row end, with Advanced space kept when a method has none', () => {
+  renderUI(<Harness initial={[{ match: 'a.com', method: 'dns-01' }, { match: 'b.com', method: 'http-01', via: 'server' }]} />);
+  expect(screen.getAllByRole('button', { name: 'Advanced' })).toHaveLength(1);
+  const both = screen.getAllByText('Advanced').map((e) => e.closest('button'));
+  expect(both).toHaveLength(2);
+  expect(both[1]).toHaveClass('invisible');
+  expect(both[1]).toHaveAttribute('tabindex', '-1');
+  for (const n of [1, 2]) expect(screen.getByRole('button', { name: `Remove rule ${n}` }).parentElement).toHaveClass('ml-auto');
+});

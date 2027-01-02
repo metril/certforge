@@ -4,6 +4,7 @@ import type { FieldProps } from '@rjsf/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconButton } from '@/components/IconButton';
+import { sameValue } from '@/lib/sameValue';
 
 const MAX_HEADERS = 20;
 
@@ -56,10 +57,10 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
   const nextId = useRef(0);
   const [rows, setRows] = useState<Row[]>(() => rowsOf(formData, nextId));
   // The last value this field emitted: a different formData came from outside (Discard).
-  const emitted = useRef(JSON.stringify(formData));
+  const emitted = useRef<unknown>(formData);
   useEffect(() => {
-    if (JSON.stringify(formData) === emitted.current) return;
-    emitted.current = JSON.stringify(formData);
+    if (sameValue(formData, emitted.current)) return;
+    emitted.current = formData;
     setRows(rowsOf(formData, nextId));
   }, [formData]);
   const off = disabled || readonly;
@@ -68,17 +69,12 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
   function commit(next: Row[]) {
     setRows(next);
     const out = duplicateNames(next, caseSensitive).length > 0 ? null : toObject(next);
-    emitted.current = JSON.stringify(out);
+    emitted.current = out;
     onChange(out, fieldPathId.path);
   }
 
   return (
     <div className="grid gap-2">
-      {dupes.length > 0 && (
-        <p role="alert" className="text-xs text-failed">
-          Duplicate {noun} name: {dupes.join(', ')}.{caseSensitive ? '' : ' Header names are case-insensitive.'}
-        </p>
-      )}
       {rows.map((r, i) => (
         <div key={r.id} className="flex items-center gap-1.5">
           <Input
@@ -100,7 +96,7 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
           <IconButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             label={`Remove ${noun} ${i + 1}`}
             disabled={off}
             onClick={() => commit(rows.filter((row) => row.id !== r.id))}
@@ -120,6 +116,11 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
         <Plus className="size-3.5" aria-hidden />
         {addLabel}
       </Button>
+      {dupes.length > 0 && (
+        <p role="alert" className="text-xs text-failed">
+          Duplicate {noun} name: {dupes.join(', ')}.{caseSensitive ? '' : ' Header names are case-insensitive.'}
+        </p>
+      )}
     </div>
   );
 }

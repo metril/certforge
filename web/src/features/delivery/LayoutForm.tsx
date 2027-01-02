@@ -294,7 +294,6 @@ export function LayoutForm({ orgId, orgSlug, layout, readOnly = false }: Props) 
                   <SegmentedControl<OutputFormat>
                     id={`${fid}-format`}
                     aria-label={`Format of file ${n}`}
-                    size="sm"
                     value={f.format}
                     onChange={(fmt) => setFormat(i, fmt)}
                     options={OUTPUT_FORMATS.map((o) => ({ ...o, disabled: readOnly }))}

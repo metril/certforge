@@ -256,3 +256,10 @@ it('filters the API key picker to keys the caller may bind, excluding expired an
   expect(screen.queryByRole('option', { name: /expired-key/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('option', { name: /revoked-key/ })).not.toBeInTheDocument();
 });
+
+it('gives the Org filter a fixed width, like the other list filters', async () => {
+  server.use(...authHandlers({ authed: true }), ...handlers());
+  renderRoute('/settings/access?tab=bindings');
+  const org = await screen.findByRole('combobox', { name: 'Org' });
+  expect(org.closest('[data-slot="combobox"]')!.parentElement).toHaveClass('w-48');
+});

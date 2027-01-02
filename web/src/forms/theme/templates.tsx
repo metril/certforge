@@ -43,7 +43,7 @@ function FieldTemplate({ id, label, displayLabel, rawDescription, required, rawE
   const body = (
     <>
       {showLabel && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-h-5 items-center gap-1.5">
           {isNestedObject ? (
             // A plain heading, not a <Label htmlFor>: a nested object field
             // (e.g. Issuance's "Rate limits") renders several inputs of its
@@ -74,16 +74,16 @@ function FieldTemplate({ id, label, displayLabel, rawDescription, required, rawE
     const gridClassNames = typeof uiSchema?.['ui:classNames'] === 'string' ? uiSchema['ui:classNames'] : undefined;
     return (
       <ObjectGridClassNames.Provider value={gridClassNames}>
-        <div className="grid gap-1.5">{body}</div>
+        <div className="grid content-start gap-1.5">{body}</div>
       </ObjectGridClassNames.Provider>
     );
   }
-  return <div className={cn('grid gap-1.5', classNames)}>{body}</div>;
+  return <div className={cn('grid content-start gap-1.5', classNames)}>{body}</div>;
 }
 
 function ObjectFieldTemplate({ properties, schema, uiSchema, fieldPathId, registry }: ObjectFieldTemplateProps) {
   // B5: honors the `ui:classNames` FieldTemplate forwarded above (e.g.
-  // Issuance's rateLimits: 'grid gap-3 sm:grid-cols-2') on this template's
+  // Issuance's rateLimits: 'grid max-w-sm gap-3 sm:grid-cols-1') on this template's
   // own properties grid, not on the label-and-content wrapper.
   const gridClassNames = useContext(ObjectGridClassNames);
   // SchemaForm `columns={2}` applies to the root object only.

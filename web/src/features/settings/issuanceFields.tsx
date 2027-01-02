@@ -91,8 +91,9 @@ function IntInput({ value, onChange, min, max, ...rest }: { id?: string; value: 
   useEffect(() => {
     setRaw((r) => (Number(r) === value && /^\d+$/.test(r.trim()) ? r : String(value)));
   }, [value]);
+  // No box of its own: the error takes a full line under the row instead of widening the number.
   return (
-    <span className="grid gap-1">
+    <span className="contents">
       <Input
         {...rest}
         type="number"
@@ -107,7 +108,7 @@ function IntInput({ value, onChange, min, max, ...rest }: { id?: string; value: 
         }}
       />
       {bad && (
-        <span role="alert" className="text-xs text-failed">
+        <span role="alert" className="order-last block basis-full text-xs text-failed">
           Enter a whole number from {min} to {max}. The last valid value is kept.
         </span>
       )}

@@ -56,9 +56,9 @@ it('renders the CAA switch and the four rate limits from the schema', async () =
 // B5: the limits grid must carry `sm:grid-cols-2` on the object's own
 // wrapper (ObjectFieldTemplate), not on the label-and-content wrapper a
 // leaf FieldTemplate would apply it to.
-it('the limits grid gets the two-column class', async () => {
+it('the limits stack in one column, where no label wraps', async () => {
   const { container } = await openGlobalTab();
-  const grid = container.querySelector('[class*="sm:grid-cols-2"]');
+  const grid = container.querySelector('.max-w-sm.sm\\:grid-cols-1');
   expect(grid).toBeInTheDocument();
   expect(within(grid as HTMLElement).getByLabelText('Duplicate certificates per week')).toBeInTheDocument();
 });

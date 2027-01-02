@@ -4,8 +4,9 @@ import { HelpTip } from '@/components/HelpTip';
 import type { HelpKey } from '@/lib/help';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { FilterToolbar } from '@/components/FilterToolbar';
+import { ClearFilters, FilterToolbar } from '@/components/FilterToolbar';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { cn } from '@/lib/utils';
 
 export type PageHeaderProps = {
   title: ReactNode;
@@ -42,22 +43,16 @@ export function PageHeader({ title, help, actions, tabs, tabsLabel = 'Sections',
         <Button variant="outline" size="sm" className="my-1 shrink-0">
           <ListFilter className="size-4" aria-hidden />
           Filters
-          {activeFilters > 0 && (
-            <span aria-label={`${activeFilters} active`} className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
-              {activeFilters}
-            </span>
-          )}
+          <span aria-label={activeFilters > 0 ? `${activeFilters} active` : undefined} aria-hidden={activeFilters > 0 ? undefined : true} className={cn('min-w-5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground', activeFilters === 0 && 'invisible')}>
+            {activeFilters}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="grid w-80 max-w-[calc(100vw-2rem)] gap-3">
         {filters}
         {filtersTrailing}
         {filterChips}
-        {activeFilters > 0 && onClearFilters && !filterChips && (
-          <Button variant="ghost" size="sm" onClick={onClearFilters}>
-            Clear filters
-          </Button>
-        )}
+        {onClearFilters && !filterChips && <ClearFilters active={activeFilters > 0} onClear={onClearFilters} />}
       </PopoverContent>
     </Popover>
   );

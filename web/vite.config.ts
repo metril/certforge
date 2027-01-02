@@ -15,7 +15,13 @@ export default defineConfig({
   server: {
     proxy: { '/api': backend, '/readyz': backend, '/healthz': backend },
   },
-  build: { outDir: 'dist', sourcemap: 'hidden', emptyOutDir: true },
+  build: {
+    outDir: 'dist',
+    sourcemap: 'hidden',
+    emptyOutDir: true,
+    // The CSP allows fonts from 'self' only, so small ones must stay files too.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   test: {
     environment: 'jsdom',
     environmentOptions: { jsdom: { url: 'http://localhost:3000/' } },

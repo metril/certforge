@@ -17,6 +17,7 @@ import type { SchemaFormHandle } from '@/forms/SchemaForm';
 import { KIND_FULL_LABEL } from '@/lib/caKinds';
 import { help } from '@/lib/help';
 import { settledConfig } from '@/lib/secretForm';
+import { sameValue } from '@/lib/sameValue';
 import { useMe } from '@/lib/org';
 import { can } from '@/lib/permissions';
 import { AdcsTestButton, AdcsTestDialog } from './AdcsTestDialog';
@@ -80,16 +81,16 @@ export function CaSheet({ orgId, open, ca, initialKind = 'acme', onOpenChange }:
     const schema = signers.find((x) => x.code === kind)?.schema as RJSFSchema | undefined;
     return schema ? settledConfig(schema, config, ca?.storedSecrets ?? []) : config;
   };
-  const settled = JSON.stringify({
+  const settled = {
     ...draft,
     // An importing draft's schema drops fields; the switch itself is already an edit.
     localca: { ...draft.localca, config: draft.localca.importing ? draft.localca.config : settleKind('localca', draft.localca.config) },
     vaultpki: { config: settleKind('vaultpki', draft.vaultpki.config) },
     adcs: { config: settleKind('adcs', draft.adcs.config) },
-  });
-  const baseline = useRef<string | null>(null);
+  };
+  const baseline = useRef<typeof settled | null>(null);
   if (baseline.current === null && !metaPending) baseline.current = settled;
-  const dirty = baseline.current !== null && settled !== baseline.current;
+  const dirty = baseline.current !== null && !sameValue(settled, baseline.current);
 
   const preset = presets.find((p) => p.preset === draft.acme.preset);
   const nameOk = draft.name.trim() !== '';

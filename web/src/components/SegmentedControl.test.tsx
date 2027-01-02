@@ -46,5 +46,5 @@ it('wraps onto more rows without wrapping a label or shrinking its icon', () => 
   const group = screen.getByRole('radiogroup', { name: 'Type' });
   expect(group).toHaveClass('flex-wrap', 'max-w-full');
   const item = screen.getByRole('radio', { name: 'Home Assistant' });
-  expect(item).toHaveClass('whitespace-nowrap', 'h-8', '[&_svg]:shrink-0');
+  expect(item).toHaveClass('whitespace-nowrap', 'h-7.5', '[&_svg]:shrink-0');
 });

@@ -131,7 +131,9 @@ func TestSendAndDisconnect(t *testing.T) {
 		t.Fatalf("got %#v", m)
 	}
 	s.peer.Close()
-	<-done
+	if err := <-done; err != nil {
+		t.Logf("serve ended: %v", err)
+	}
 	if h.Connected(id) {
 		t.Fatal("still connected after disconnect")
 	}
@@ -165,7 +167,9 @@ func TestCloseDeliversQueuedMessageFirst(t *testing.T) {
 	if code := s.closeCode(t); code != agentproto.CloseRevoked {
 		t.Fatalf("code %d", code)
 	}
-	<-done
+	if err := <-done; err != nil {
+		t.Logf("serve ended: %v", err)
+	}
 }
 
 func TestIdleTimeoutClosesHalfOpen(t *testing.T) {
@@ -225,7 +229,9 @@ func TestOnMessageUnauthorizedClosesRevoked(t *testing.T) {
 	if code := s.closeCode(t); code != agentproto.CloseRevoked {
 		t.Fatalf("code %d", code)
 	}
-	<-done
+	if err := <-done; err != nil {
+		t.Logf("serve ended: %v", err)
+	}
 	if h.Connected(id) {
 		t.Fatal("still connected after an unauthorized message")
 	}
@@ -240,7 +246,9 @@ func TestVerifyFailureClosesRevokedWithoutProcessing(t *testing.T) {
 	if code := s.closeCode(t); code != agentproto.CloseRevoked {
 		t.Fatalf("code %d", code)
 	}
-	<-done
+	if err := <-done; err != nil {
+		t.Logf("serve ended: %v", err)
+	}
 	select {
 	case m := <-got:
 		t.Fatalf("handler ran despite verify failing: %#v", m)

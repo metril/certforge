@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { UploadFields, type UploadFieldErrors } from '@/features/certificates/upload/UploadFields';
 import { emptyUploadValue, p12TooLarge, toUploadBody, type UploadValue } from '@/features/certificates/upload/uploadBody';
 import { isUploadFieldName, uploadErrorOutcome } from '@/features/certificates/upload/uploadErrors';
+import { StableLabel } from '@/components/StableLabel';
 
 type Props = { orgId: string; id: string; onOpenChange: (open: boolean) => void };
 
@@ -86,7 +87,7 @@ export function UploadVersionSheet({ orgId, id, onOpenChange }: Props) {
             <Button variant="outline">Cancel</Button>
           </SheetClose>
           <Button disabled={!ready || upload.isPending} onClick={() => void submit()}>
-            {upload.isPending ? 'Uploading…' : 'Upload'}
+            <StableLabel labels={['Upload', 'Uploading…']} current={upload.isPending ? 'Uploading…' : 'Upload'} />
           </Button>
         </SheetFooter>
       </SheetContent>

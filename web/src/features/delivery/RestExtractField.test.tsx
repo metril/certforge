@@ -42,3 +42,10 @@ it('a duplicate name shows an error and emits null', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Duplicate variable name: token');
   expect(latest.extract).toBeNull();
 });
+
+it('puts the duplicate warning below the rows, so typing never shifts them', async () => {
+  const { user } = renderUI(<Harness />);
+  await user.click(screen.getByRole('button', { name: 'Add variable' }));
+  await user.type(screen.getByLabelText('Variable 2 name'), 'token');
+  expect(screen.getByLabelText('Variable 2 name').compareDocumentPosition(screen.getByRole('alert'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});

@@ -101,3 +101,13 @@ it('saves files as path/content/mode objects', async () => {
   // the navigation can't land after teardown.
   await waitFor(() => expect(router.state.location.pathname).not.toMatch(/\/edit$/));
 });
+
+it('gives the key badge its own column, present for every content value', async () => {
+  const { sheet } = await open();
+  const row = (i: number) => within(sheet).getByLabelText(`File ${i} remote path`).parentElement!;
+  // Row 1 is fullchain (no badge), row 2 is key (badge): same cells either way.
+  expect(row(1).children).toHaveLength(5);
+  expect(row(2).children).toHaveLength(5);
+  expect(row(1).className).toBe(row(2).className);
+  expect(row(1).previousElementSibling).toBeNull();
+});

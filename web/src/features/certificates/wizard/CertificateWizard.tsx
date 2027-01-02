@@ -19,6 +19,7 @@ import { isPrivate } from '@/lib/caKinds';
 import { inheritedFrom, verificationReady } from '@/lib/coverage';
 import { rememberFromRules } from '@/lib/lastCredential';
 import { useOrg } from '@/lib/org';
+import { StableLabel } from '@/components/StableLabel';
 import { NamesStep } from './NamesStep';
 import { OptionsStep } from './OptionsStep';
 import { WizardIssuanceForm } from './WizardIssuanceForm';
@@ -227,12 +228,15 @@ export function CertificateWizard({ from, edit }: { from?: Certificate; edit?: C
             )}
             {step < 3 && (
               <Button variant={step === 0 ? 'default' : 'outline'} disabled={!reachable[step + 1]} onClick={() => goToStep(step + 1)}>
-                {step === 2 ? 'Review' : 'Next'}
+                <StableLabel labels={['Next', 'Review']} current={step === 2 ? 'Review' : 'Next'} />
               </Button>
             )}
             {step >= 1 && (
               <Button disabled={!verOk || busy} onClick={() => void submit()}>
-                {busy ? (edit ? 'Saving…' : 'Issuing…') : edit ? 'Save changes' : 'Issue certificate'}
+                <StableLabel
+                  labels={edit ? ['Save changes', 'Saving…'] : ['Issue certificate', 'Issuing…']}
+                  current={busy ? (edit ? 'Saving…' : 'Issuing…') : edit ? 'Save changes' : 'Issue certificate'}
+                />
               </Button>
             )}
             <Button

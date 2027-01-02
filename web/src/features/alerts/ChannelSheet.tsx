@@ -26,6 +26,7 @@ import type { HelpKey } from '@/lib/help';
 import { useMe } from '@/lib/org';
 import { caBundleScope, can, isGlobalAdmin } from '@/lib/permissions';
 import { stripSecretDefaults, withStoredSentinels } from '@/lib/secretForm';
+import { sameValue } from '@/lib/sameValue';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { ChannelTest } from './ChannelTest';
 import { EventKindPicker } from './EventKindPicker';
@@ -79,8 +80,8 @@ function initialDraft(channel?: Channel): Draft {
  * comparison, so a config with the stored-secret sentinel already applied
  * and one that hasn't gotten there yet (SecretInput fills it in only once
  * its own mount effect runs) compare identically. */
-function snapshot(schema: RJSFSchema, storedSecrets: string[], d: Pick<Draft, 'name' | 'type' | 'events' | 'minSeverity' | 'allOrgs' | 'enabled'> & { config: Record<string, unknown> }): string {
-  return JSON.stringify({
+function snapshot(schema: RJSFSchema, storedSecrets: string[], d: Pick<Draft, 'name' | 'type' | 'events' | 'minSeverity' | 'allOrgs' | 'enabled'> & { config: Record<string, unknown> }) {
+  return {
     name: d.name,
     type: d.type,
     config: withStoredSentinels(schema, d.config, storedSecrets),
@@ -88,7 +89,7 @@ function snapshot(schema: RJSFSchema, storedSecrets: string[], d: Pick<Draft, 'n
     minSeverity: d.minSeverity,
     allOrgs: d.allOrgs,
     enabled: d.enabled,
-  });
+  };
 }
 
 function toInput(d: Draft, schema: RJSFSchema, storedSecrets: string[]): ChannelInput {
@@ -133,10 +134,10 @@ export function ChannelSheet({ orgId, open, channel, onOpenChange }: Props) {
   // Send test always uses the saved config (Review Focus, "Tests against
   // unsaved drafts") — a brand-new, unsaved channel has no saved config at
   // all, so it's always dirty regardless of the draft.
-  const dirty = !channel || snapshot(schema, storedSecrets, { ...draft, config: draft.configs[draft.type] }) !== snapshot(schema, storedSecrets, { ...channel, config: channel.config as Record<string, unknown> });
+  const dirty = !channel || !sameValue(snapshot(schema, storedSecrets, { ...draft, config: draft.configs[draft.type] }), snapshot(schema, storedSecrets, { ...channel, config: channel.config as Record<string, unknown> }));
   // Discard guard: an existing channel reuses the saved-config comparison; a
   // new one compares against its initial draft.
-  const formDirty = channel ? dirty : snapshot(schema, [], { ...draft, config: draft.configs[draft.type] }) !== snapshot(schema, [], { ...initialDraftRef.current, config: initialDraftRef.current.configs[initialDraftRef.current.type] });
+  const formDirty = channel ? dirty : !sameValue(snapshot(schema, [], { ...draft, config: draft.configs[draft.type] }), snapshot(schema, [], { ...initialDraftRef.current, config: initialDraftRef.current.configs[initialDraftRef.current.type] }));
   // A channel targets its own org, never the route org (a global admin can
   // edit another org's allOrgs channel) — a new channel always belongs to
   // the current route org.

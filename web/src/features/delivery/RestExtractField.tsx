@@ -4,6 +4,7 @@ import type { FieldProps } from '@rjsf/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconButton } from '@/components/IconButton';
+import { sameValue } from '@/lib/sameValue';
 import { SegmentedControl } from '@/components/SegmentedControl';
 
 const MAX_VARS = 20;
@@ -37,10 +38,10 @@ export function RestExtractField({ fieldPathId, formData, onChange, disabled, re
   const nextId = useRef(0);
   const [rows, setRows] = useState<Row[]>(() => rowsOf(formData, nextId));
   // The last value this field emitted: a different formData came from outside (Discard).
-  const emitted = useRef(JSON.stringify(formData));
+  const emitted = useRef<unknown>(formData);
   useEffect(() => {
-    if (JSON.stringify(formData) === emitted.current) return;
-    emitted.current = JSON.stringify(formData);
+    if (sameValue(formData, emitted.current)) return;
+    emitted.current = formData;
     setRows(rowsOf(formData, nextId));
   }, [formData]);
   const off = disabled || readonly;
@@ -49,24 +50,18 @@ export function RestExtractField({ fieldPathId, formData, onChange, disabled, re
   function commit(next: Row[]) {
     setRows(next);
     const out = duplicateNames(next).length > 0 ? null : toObject(next);
-    emitted.current = JSON.stringify(out);
+    emitted.current = out;
     onChange(out, fieldPathId.path);
   }
   const patch = (id: number, p: Partial<Row>) => commit(rows.map((r) => (r.id === id ? { ...r, ...p } : r)));
 
   return (
     <div className="grid gap-2">
-      {dupes.length > 0 && (
-        <p role="alert" className="text-xs text-failed">
-          Duplicate variable name: {dupes.join(', ')}.
-        </p>
-      )}
       {rows.map((r, i) => (
         <div key={r.id} className="flex flex-wrap items-center gap-1.5">
           <Input aria-label={`Variable ${i + 1} name`} placeholder="Name" className="w-32 font-mono text-xs" value={r.name} disabled={off} onChange={(e) => patch(r.id, { name: e.target.value })} />
           <SegmentedControl
             aria-label={`Variable ${i + 1} source`}
-            size="sm"
             value={r.from}
             onChange={(from) => patch(r.id, { from })}
             options={[
@@ -83,7 +78,7 @@ export function RestExtractField({ fieldPathId, formData, onChange, disabled, re
             disabled={off}
             onChange={(e) => patch(r.id, { path: e.target.value })}
           />
-          <IconButton type="button" variant="ghost" size="icon-sm" label={`Remove variable ${i + 1}`} disabled={off} onClick={() => commit(rows.filter((row) => row.id !== r.id))}>
+          <IconButton type="button" variant="ghost" size="icon" label={`Remove variable ${i + 1}`} disabled={off} onClick={() => commit(rows.filter((row) => row.id !== r.id))}>
             <X className="size-3.5" aria-hidden />
           </IconButton>
         </div>
@@ -92,6 +87,11 @@ export function RestExtractField({ fieldPathId, formData, onChange, disabled, re
         <Plus className="size-3.5" aria-hidden />
         Add variable
       </Button>
+      {dupes.length > 0 && (
+        <p role="alert" className="text-xs text-failed">
+          Duplicate variable name: {dupes.join(', ')}.
+        </p>
+      )}
     </div>
   );
 }

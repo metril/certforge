@@ -8,6 +8,7 @@ import { Combobox, type ComboOption } from '@/components/Combobox';
 import { HelpTip } from '@/components/HelpTip';
 import { IconButton } from '@/components/IconButton';
 import { help } from '@/lib/help';
+import { sameValue } from '@/lib/sameValue';
 import { cn } from '@/lib/utils';
 
 type File_ = { path: string; content: string; mode?: string };
@@ -37,6 +38,12 @@ function toFiles(rows: Row[]): File_[] {
   return rows.map(({ path, content, mode }) => ({ path, content, ...(mode !== '' ? { mode } : {}) }));
 }
 
+/** RJSF refills the schema default into a mode the rows left out, so absent,
+ * empty and default are the same file. */
+function comparable(files: unknown, modeDefault: string): unknown {
+  return Array.isArray(files) ? (files as File_[]).map((f) => ({ ...f, mode: f.mode || modeDefault })) : files;
+}
+
 /** Server 422s arrive as `files[1].path: ...` messages on the field itself. */
 function serverErrors(errors: string[] | undefined): Map<string, string> {
   const out = new Map<string, string>();
@@ -56,13 +63,14 @@ function serverErrors(errors: string[] | undefined): Map<string, string> {
 export function SshFilesField({ fieldPathId, formData, onChange, disabled, readonly, schema, uiSchema, errorSchema, rawErrors, registry }: FieldProps) {
   const nextId = useRef(0);
   const [rows, setRows] = useState<Row[]>(() => rowsOf(formData, nextId));
+  const modeDefault = (schema.items as { properties?: { mode?: { default?: string } } } | undefined)?.properties?.mode?.default ?? '';
   // The last value this field emitted: a different formData came from outside (Discard).
-  const emitted = useRef(JSON.stringify(formData));
+  const emitted = useRef<unknown>(formData);
   useEffect(() => {
-    if (JSON.stringify(formData) === emitted.current) return;
-    emitted.current = JSON.stringify(formData);
+    if (sameValue(comparable(formData, modeDefault), comparable(emitted.current, modeDefault))) return;
+    emitted.current = formData;
     setRows(rowsOf(formData, nextId));
-  }, [formData]);
+  }, [formData, modeDefault]);
   if (uiSchema?.['ui:widget'] === 'hidden') return null;
 
   const off = disabled || readonly;
@@ -75,7 +83,7 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
   function commit(next: Row[]) {
     setRows(next);
     const out = toFiles(next);
-    emitted.current = JSON.stringify(out);
+    emitted.current = out;
     onChange(out, fieldPathId.path);
   }
   const patch = (id: number, p: Partial<Row>) => commit(rows.map((r) => (r.id === id ? { ...r, ...p } : r)));
@@ -83,17 +91,19 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
     const client = (errorSchema as Record<string, { [c: string]: { __errors?: string[] } } | undefined> | undefined)?.[i]?.[cell]?.__errors?.[0];
     return client ?? server.get(`${i}.${cell}`);
   };
-  const GRID = 'grid grid-cols-[minmax(0,1fr)_10rem_4.5rem_auto] gap-1.5 items-start';
+  // On a phone the path takes its own line; beside the other cells it would shrink to nothing.
+  const GRID = 'grid grid-cols-[minmax(0,1fr)_1.5rem_4.5rem_2.25rem] gap-1.5 items-start sm:grid-cols-[minmax(0,1fr)_10rem_1.5rem_4.5rem_2.25rem]';
 
   return (
     <div className="grid gap-2">
       <div className={cn(GRID, 'text-xs text-ink-muted')}>
-        <span>Remote path</span>
+        <span className="col-span-full sm:col-span-1">Remote path</span>
         <span className="inline-flex items-center gap-1">
           Content <HelpTip id="sshFiles.content" label="Content" />
         </span>
+        <span />
         <span>Mode</span>
-        <span className="w-8" />
+        <span />
       </div>
       {rows.map((r, i) => {
         const cellErrors = (['path', 'content', 'mode'] as const).map((c) => errorOf(i, c));
@@ -104,25 +114,26 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
               <Input
                 aria-label={`File ${i + 1} remote path`}
                 aria-invalid={cellErrors[0] ? true : undefined}
-                className="font-mono text-xs"
+                className="col-span-full font-mono text-xs sm:col-span-1"
                 placeholder="/etc/ssl/certs/site.pem"
                 value={r.path}
                 disabled={off}
                 onChange={(e) => patch(r.id, { path: e.target.value })}
               />
-              <div className="flex items-center gap-1">
-                <Combobox
-                  mono
-                  creatable
-                  aria-label={`File ${i + 1} content`}
-                  aria-invalid={cellErrors[1] ? true : undefined}
-                  value={r.content}
-                  onChange={(v) => patch(r.id, { content: v ?? '' })}
-                  options={options}
-                  placeholder="Content"
-                  emptyText="No match."
-                  disabled={off}
-                />
+              <Combobox
+                mono
+                creatable
+                aria-label={`File ${i + 1} content`}
+                aria-invalid={cellErrors[1] ? true : undefined}
+                value={r.content}
+                onChange={(v) => patch(r.id, { content: v ?? '' })}
+                options={options}
+                placeholder="Content"
+                emptyText="No match."
+                disabled={off}
+              />
+              {/* Its own column, filled or not: the content picker never changes width. */}
+              <div className="flex h-9 items-center justify-center">
                 {needsKey(r.content) && (
                   <Tooltip>
                     <TooltipTrigger asChild>

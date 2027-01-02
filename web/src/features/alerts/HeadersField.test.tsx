@@ -44,3 +44,10 @@ it('an external reset (Discard) replaces the rows', async () => {
   await user.click(screen.getByRole('button', { name: 'Discard' }));
   expect(screen.getByLabelText('Parameter 1 name')).toHaveValue('z');
 });
+
+it('puts the duplicate warning below the rows, so typing never shifts them', async () => {
+  const { user } = renderUI(<Harness />);
+  await user.click(screen.getByRole('button', { name: 'Add parameter' }));
+  await user.type(screen.getByLabelText('Parameter 2 name'), 'a');
+  expect(screen.getByLabelText('Parameter 2 name').compareDocumentPosition(screen.getByRole('alert'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});

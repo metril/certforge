@@ -27,7 +27,8 @@ import { SchemaSection } from './SchemaSection';
 const RATE_LIMIT_UI = { 'ui:placeholder': '0' };
 const ISSUANCE_UI_OVERRIDES = {
   rateLimits: {
-    'ui:classNames': 'grid gap-3 sm:grid-cols-2',
+    // One column: the longest label would wrap in half a row and push its input down.
+    'ui:classNames': 'grid max-w-sm gap-3 sm:grid-cols-1',
     certsPerRegisteredDomainPerWeek: RATE_LIMIT_UI,
     duplicateCertsPerWeek: RATE_LIMIT_UI,
     failedValidationsPerHour: RATE_LIMIT_UI,

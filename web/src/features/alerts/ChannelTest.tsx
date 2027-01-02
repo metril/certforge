@@ -10,6 +10,7 @@ import { PermissionTip } from '@/components/PermissionTip';
 import { ToneChip } from '@/components/StatusChip';
 import { Button } from '@/components/ui/button';
 import { help } from '@/lib/help';
+import { StableLabel } from '@/components/StableLabel';
 
 // DeliveryResult.status is typed as the full DeliveryStatus enum, though an
 // inline test never actually returns "pending" (schema.d.ts's own comment)
@@ -75,7 +76,7 @@ export function ChannelTest({ channel, orgId, dirty, canWrite }: Props) {
       <PermissionTip allowed={canWrite && !dirty} action="alerts:write" reason={reason}>
         <Button type="button" variant="outline" size="sm" disabled={disabled || !canWrite} onClick={() => void run()}>
           <Send className="size-3.5" aria-hidden />
-          {testing ? 'Testing…' : 'Send test'}
+          <StableLabel labels={['Send test', 'Testing…']} current={testing ? 'Testing…' : 'Send test'} />
         </Button>
       </PermissionTip>
       <HelpTip id="channel.test" />
