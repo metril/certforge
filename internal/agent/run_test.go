@@ -250,7 +250,8 @@ func TestSessionDropMidReconcileLetsReconcileFinish(t *testing.T) {
 	}
 	close(gate)
 	select {
-	case <-ended:
+	case err := <-ended:
+		t.Logf("session ended: %v", err)
 	case <-ctx.Done():
 		t.Fatal("session did not return after the reconcile finished")
 	}
