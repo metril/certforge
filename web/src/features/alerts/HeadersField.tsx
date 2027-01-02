@@ -75,11 +75,6 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
 
   return (
     <div className="grid gap-2">
-      {dupes.length > 0 && (
-        <p role="alert" className="text-xs text-failed">
-          Duplicate {noun} name: {dupes.join(', ')}.{caseSensitive ? '' : ' Header names are case-insensitive.'}
-        </p>
-      )}
       {rows.map((r, i) => (
         <div key={r.id} className="flex items-center gap-1.5">
           <Input
@@ -101,7 +96,7 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
           <IconButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             label={`Remove ${noun} ${i + 1}`}
             disabled={off}
             onClick={() => commit(rows.filter((row) => row.id !== r.id))}
@@ -121,6 +116,11 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
         <Plus className="size-3.5" aria-hidden />
         {addLabel}
       </Button>
+      {dupes.length > 0 && (
+        <p role="alert" className="text-xs text-failed">
+          Duplicate {noun} name: {dupes.join(', ')}.{caseSensitive ? '' : ' Header names are case-insensitive.'}
+        </p>
+      )}
     </div>
   );
 }

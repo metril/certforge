@@ -151,7 +151,6 @@ export function DownloadSheet({ orgId, cert, initialVersionId, canExportKey, onO
               <SegmentedControl<Format>
                 id="dl-format"
                 aria-label="Format"
-                size="sm"
                 value={format}
                 onChange={changeFormat}
                 options={[

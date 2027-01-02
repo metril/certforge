@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { HelpKey } from '@/lib/help';
+import { cn } from '@/lib/utils';
 import { UnsetValue, type Unset } from './UnsetValue';
 
 /** One level's value for a field, shown in the source badge's popover. */
@@ -182,6 +183,10 @@ export function InheritableField<T>({ id, label, help, value, inherited, chain, 
           <FieldSourceBadge effective={effective} level={level} links={links} entries={entries} />
         )}
         <div className="ml-auto flex items-center gap-2">
+          {/* Before the switch, so the switch stays put at the row's end whatever this says. */}
+          <span className="text-sm text-ink-muted" aria-hidden>
+            {overridden ? 'Set here' : switchDisabled && !readOnly ? overrideDisabled : null}
+          </span>
           <Label htmlFor={`${id}-override`} className="text-ink-muted">
             Override
           </Label>
@@ -194,9 +199,6 @@ export function InheritableField<T>({ id, label, help, value, inherited, chain, 
               onCheckedChange={(on) => onChange(on ? ((inherited.value ?? initial) as T) : null)}
             />
           </PermissionTip>
-          <span className="text-sm text-ink-muted" aria-hidden>
-            {overridden ? 'Set here' : switchDisabled && !readOnly ? overrideDisabled : null}
-          </span>
         </div>
       </div>
       {overridden ? (
@@ -264,10 +266,20 @@ function BaseField<T>({ id, label, help, value, inherited, builtinState, unset, 
       <div className="grid gap-1.5">
         <div className="flex flex-wrap items-center gap-3">
           {body}
-          {stored && (
+          {shown !== undefined && (
+            // Kept while there is nothing to reset, so storing a value does not move the editor.
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" disabled={!!readOnly} onClick={() => onChange(null)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={cn(!stored && 'invisible')}
+                  aria-hidden={stored ? undefined : true}
+                  tabIndex={stored ? undefined : -1}
+                  disabled={!!readOnly}
+                  onClick={() => onChange(null)}
+                >
                   Reset
                 </Button>
               </TooltipTrigger>

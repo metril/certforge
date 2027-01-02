@@ -46,3 +46,15 @@ it('FilterField associates its label with the control group', () => {
   );
   expect(within(screen.getByRole('group', { name: 'Severity' })).getByLabelText('Sev')).toBeInTheDocument();
 });
+
+it('FilterToolbar keeps the space for Clear filters while none is active, out of reach', () => {
+  renderUI(
+    <FilterToolbar activeFilters={0} onClear={vi.fn()}>
+      <span>x</span>
+    </FilterToolbar>,
+  );
+  const clear = screen.getByText('Clear filters').closest('button');
+  expect(clear).toHaveClass('invisible');
+  expect(clear).toHaveAttribute('aria-hidden', 'true');
+  expect(clear).toHaveAttribute('tabindex', '-1');
+});
