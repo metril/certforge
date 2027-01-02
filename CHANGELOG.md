@@ -2,6 +2,26 @@
 
 All notable changes to CertForge are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases from here on are cut and written by [release-please](https://github.com/googleapis/release-please) from commit messages on `main`; see docs/development.md#releases. Everything below "Pre-release history" predates that and was written by hand.
 
+## [0.45.3](https://github.com/metril/certforge/compare/v0.45.2...v0.45.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **api:** set grantCount on the certificate detail response ([928c99c](https://github.com/metril/certforge/commit/928c99c68e124b72884268120fa5d646c85a00b4))
+* **deps:** upgrade Go to 1.26.12 and Go modules for GO-2026-7049, 7051 and 7052 ([1ea7ba7](https://github.com/metril/certforge/commit/1ea7ba74bad544d3c0e2d04eb7ae9a6187c04d0e))
+* **deps:** upgrade Go, web packages and CI tools ([0ec0ba8](https://github.com/metril/certforge/commit/0ec0ba829312391423a24bfadadedd8e96e9eebb))
+* **deps:** upgrade web packages and clear npm audit ([86ea665](https://github.com/metril/certforge/commit/86ea665aacd81cffe7d62a54731718bbbdaa51da))
+* show server-run targets in certificate deployments ([b487c6b](https://github.com/metril/certforge/commit/b487c6b31cc6e2ad8eebf7ae64a9a108df495c07))
+* **web:** correct server-run rows on the certificate Deployments tab ([b820ab5](https://github.com/metril/certforge/commit/b820ab5af7a6fe45b34791ed59705c64f57a8442))
+* **web:** correct the inlined-font check in the build ([471dc83](https://github.com/metril/certforge/commit/471dc8362280a8e7c199431438ad3176ca006913))
+* **web:** keep controls the same size when their value changes ([2510a67](https://github.com/metril/certforge/commit/2510a67217a766778bf2ee954d75ba751959e4b8))
+* **web:** keep fonts as files so the CSP allows them ([cf7a23b](https://github.com/metril/certforge/commit/cf7a23b09d240cae72cdefeeb63c5d72bd1000a5))
+* **web:** keep inputs focused and controls stable and aligned ([0a2fe7b](https://github.com/metril/certforge/commit/0a2fe7b5775762ddbfa47d7bd38ec237e7f92dfa))
+* **web:** keep inputs focused while typing ([0d11458](https://github.com/metril/certforge/commit/0d114587c404337be57558b2289131c03d18573a))
+* **web:** line up fields and keep the remaining layouts still ([d082319](https://github.com/metril/certforge/commit/d082319f2561c4547b30a4bc8438220fbd8a2a51))
+* **web:** list server-run grants on the certificate Deployments tab ([90f6524](https://github.com/metril/certforge/commit/90f6524a8f82af63d515c795d2390d77995878ac))
+* **web:** stop page layouts shifting as values change ([b4b8896](https://github.com/metril/certforge/commit/b4b8896d43e35905333f0bda04a8c95eda8145aa))
+
 ## [0.45.2](https://github.com/metril/certforge/compare/v0.45.1...v0.45.2) (2026-12-04)
 
 
