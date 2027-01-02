@@ -45,6 +45,15 @@ if (!existsSync(indexHtml)) {
 
 const html = readFileSync(indexHtml, 'utf8');
 
+// The server's CSP allows fonts from 'self' only, so a font inlined into the
+// CSS as a data: URI is blocked and logs a violation on every page.
+const assetsDir = path.join(distDir, 'assets');
+const inlined = readdirSync(assetsDir).filter((f) => f.endsWith('.css') && readFileSync(path.join(assetsDir, f), 'utf8').includes('data:font/'));
+if (inlined.length > 0) {
+  console.error(`check-chunks: FAIL — fonts inlined as data: URIs in ${inlined.join(', ')}; the CSP blocks them.`);
+  process.exit(1);
+}
+
 /** Every file the browser loads eagerly on first paint: the entry module
  * script(s) plus every `<link rel="modulepreload">` Vite emitted for the
  * synchronous import graph. Lazy route chunks (dynamic `import()`, e.g. the
