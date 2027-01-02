@@ -263,7 +263,7 @@ export const help = {
   'overview.page': { text: 'Certificate health at a glance: status counts, what needs attention, upcoming expiries and recent activity.', learnMore: 'guide/overview.md#overview' },
   'overview.attention': { text: 'Expired, waiting on you, failing, overdue, not deployed or offline, most urgent first.', learnMore: 'guide/overview.md#overview' },
   'attention.monitor': { text: 'An external monitor sees the wrong certificate or cannot connect.', learnMore: 'guide/alerts.md#states' },
-  'cert.deployments': { text: 'One row per client or server-run target holding this certificate, with the version installed there.', learnMore: 'guide/agents.md#grants-and-reconcile' },
+  'cert.deployments': { text: 'One row per client or agentless target holding this certificate, with the version installed there.', learnMore: 'guide/agents.md#grants-and-reconcile' },
   'overview.activity': { text: 'The last 20 audit events here. Open one to see what changed.', learnMore: 'guide/audit.md#audit-log' },
   'user.source': { text: 'The identity provider that signed the user in, or Local for the break-glass admin.' },
   'user.groups': { text: 'Groups from the user’s last single sign-on. Group bindings match these.' },
@@ -337,14 +337,16 @@ export const help = {
   'grant.autoRemediateServer': { text: 'When the endpoint serves a different certificate, redeploy automatically; stops after the attempt cap in Settings → Agents.', learnMore: 'guide/delivery.md#drift-and-auto-remediation' },
   'grant.files': { text: 'Expected digests come from the server; installed ones from the agent’s last report.', learnMore: 'guide/agents.md#drift' },
   'grant.forceRemove': { text: 'Deletes the grant now and leaves any files on the host for the agent to clean up later. Use it when the agent is gone for good.' },
-  // Task 8: server-run targets and their grants (grant.serverTarget disables
-  // a server-run target in the client grant sheet; serverDeployment.status
+  // Task 8: agentless targets and their grants (grant.serverTarget disables
+  // an agentless target in the client grant sheet; serverDeployment.status
   // covers ServerDeploymentChip).
-  'grant.serverTarget': { text: 'Server-run targets need no client. Grant them from the target’s detail.', learnMore: 'guide/delivery.md#runs-on' },
+  'grant.serverTarget': { text: 'Agentless targets need no client. Grant them from the target’s detail.', learnMore: 'guide/delivery.md#runs-on' },
   'serverDeployment.status': {
     text: 'Pending is queued and Deployed is written. Failed shows the error, and Redeploy retries.',
     learnMore: 'guide/delivery.md#vault-kv',
   },
+  'deploy.agentless': { text: 'No agent or client. The CertForge server deploys straight to the target.', learnMore: 'guide/delivery.md#runs-on' },
+  'deploy.installed': { text: 'Whether the newest issued version of this certificate is installed there. For agents, also how many files match.' },
   'deploy.redeploy': { text: 'Asks the agent to reinstall the current version and report again.' },
   'target.type': { text: 'What the target updates. Its fields come from the type’s schema.', learnMore: 'guide/delivery.md#add-a-deploy-target' },
   'target.runsOn': { text: 'Server: CertForge pushes each version itself. Agent: a client on the host does it.', learnMore: 'guide/delivery.md#runs-on' },
