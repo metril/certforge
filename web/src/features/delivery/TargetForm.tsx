@@ -12,7 +12,6 @@ import { CREDENTIAL_KIND_LABEL, deployCredentialsQuery, suppliedFields } from '@
 import { UNCHANGED, type DeployTarget, type ProviderSchema } from '@/api/types';
 import { Combobox } from '@/components/Combobox';
 import { Field } from '@/components/Field';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { PermissionTip } from '@/components/PermissionTip';
 import { RunsOnChip } from '@/components/RunsOnChip';
 import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
@@ -271,31 +270,17 @@ export function TargetForm({ orgId, orgSlug, target, types, readOnly = false }: 
       </Field>
       {credKinds.length > 0 && (
         <Field id="target-credential" label="Credential" help="target.credential">
-          {(() => {
-            const select = (
-              <Combobox
-                id="target-credential"
-                aria-label="Credential"
-                value={credentialId ?? 'manual'}
-                onChange={pickCredential}
-                options={[{ value: 'manual', label: 'Enter manually' }, ...credentials.map((c) => ({ value: c.id, label: c.name, hint: CREDENTIAL_KIND_LABEL[c.kind] ?? c.kind }))]}
-                placeholder="Enter manually"
-                emptyText="No saved credential matches."
-                disabled={readOnly || !canCredWrite}
-              />
-            );
-            if (readOnly || canCredWrite) return select;
-            return (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span tabIndex={0} className="grid">
-                    {select}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>Needs the deploycreds:write permission</TooltipContent>
-              </Tooltip>
-            );
-          })()}
+          <Combobox
+            id="target-credential"
+            aria-label="Credential"
+            value={credentialId ?? 'manual'}
+            onChange={pickCredential}
+            options={[{ value: 'manual', label: 'Enter manually' }, ...credentials.map((c) => ({ value: c.id, label: c.name, hint: CREDENTIAL_KIND_LABEL[c.kind] ?? c.kind }))]}
+            placeholder="Enter manually"
+            emptyText="No saved credential matches."
+            disabled={readOnly || !canCredWrite}
+            disabledReason={!readOnly && !canCredWrite ? 'Needs the deploycreds:write permission' : undefined}
+          />
         </Field>
       )}
     </FormSection>

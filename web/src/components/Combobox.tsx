@@ -46,6 +46,8 @@ type Props = {
   emptyText: string;
   footer?: ReactNode;
   disabled?: boolean;
+  /** Why it is disabled, shown on hover or focus of the field. */
+  disabledReason?: string;
   mono?: boolean;
   /** Show the trailing clear button when a value is picked (default false; opt in for truly optional values). */
   clearable?: boolean;
@@ -57,7 +59,7 @@ type Props = {
 
 const CREATABLE = /^[A-Za-z0-9._-]+$/;
 
-export function Combobox({ id, value, onChange, options, placeholder, emptyText, footer, disabled, mono, clearable = false, creatable = false, ...rest }: Props) {
+export function Combobox({ id, value, onChange, options, placeholder, emptyText, footer, disabled, disabledReason, mono, clearable = false, creatable = false, ...rest }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const selected = options.find((o) => o.value === value);
@@ -75,7 +77,7 @@ export function Combobox({ id, value, onChange, options, placeholder, emptyText,
           if (!o) setSearch('');
         }}
       >
-        <TruncatedTip text={shown ?? placeholder} labelRef={labelRef} listOpen={open} disabled={disabled} mono={mono}>
+        <TruncatedTip text={shown ?? placeholder} labelRef={labelRef} listOpen={open} disabled={disabled} mono={mono} reason={disabled ? disabledReason : undefined}>
           <PopoverTrigger asChild>
             <Button
               id={id}

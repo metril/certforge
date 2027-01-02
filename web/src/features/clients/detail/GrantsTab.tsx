@@ -126,9 +126,9 @@ export function GrantsTab({ client, orgId, orgSlug, canWrite, open, onOpen, empt
   };
   const targetCell = (g: Grant) =>
     g.runsOn === 'server' ? (
-      <span className="flex min-w-0 flex-wrap items-center gap-1">
-        <ToneChip tone="neutral" icon={Server} label="CertForge server" className="h-auto min-h-6 max-w-full whitespace-normal" />
-        <span className="truncate">{targetName(g.deployTargetId)}</span>
+      <span className="flex min-w-0 items-center gap-1">
+        <ToneChip tone="neutral" icon={Server} label="Agentless" />
+        <span className="min-w-0 truncate">{targetName(g.deployTargetId)}</span>
       </span>
     ) : (
       <span className="flex min-w-0 items-center gap-1.5">

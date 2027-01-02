@@ -65,7 +65,7 @@ it('lists every client holding the certificate with state and installed files', 
   for (const text of ['Online', 'Rack A', 'Push', 'Deployed', 'Up to date', '1/1 files match']) expect(within(web).getByText(text)).toBeInTheDocument();
   const db = within(list).getByRole('link', { name: 'db-1' });
   expect(db).toHaveAttribute('href', '/o/acme/clients/cl-2/certificates?open=g-2');
-  for (const text of ['Offline', 'Pull', 'Drift', 'Up to date']) expect(within(db.closest('li')!).getByText(text)).toBeInTheDocument();
+  for (const text of ['Offline', 'Pull', 'Drift', 'Files changed']) expect(within(db.closest('li')!).getByText(text)).toBeInTheDocument();
   expect(within(db.closest('li')!).getByText('0/1 files match')).toHaveClass('text-drift');
 });
 
@@ -237,9 +237,11 @@ const OLD = [{ path: '/etc/ssl/www.pem', sha256: 'bb'.repeat(32) }];
 it.each([
   ['pending, old files', { state: 'pending', installed: OLD }, 'Update pending', '0/1 files match'],
   ['failed, old files', { state: 'failed', installed: OLD }, 'Update failed', '0/1 files match'],
-  ['pending, not reported', { state: 'pending', installed: OLD, reportedAt: null }, 'Update pending', null],
-  ['pending, nothing installed', { state: 'pending', installed: [] }, 'Not installed yet', '0/1 files match'],
-  ['failed, nothing installed', { state: 'failed', installed: [], reportedAt: null }, 'Not installed yet', null],
+  ['pending, not reported', { state: 'pending', installed: OLD, reportedAt: null }, 'Not installed yet', null],
+  ['pending, reported with nothing installed', { state: 'pending', installed: [] }, 'Update pending', '0/1 files match'],
+  ['failed, reported with nothing installed', { state: 'failed', installed: [] }, 'Update failed', '0/1 files match'],
+  ['drift', { state: 'drift', installed: [] }, 'Files changed', '0/1 files match'],
+  ['failed, never reported', { state: 'failed', installed: [], reportedAt: null }, 'Not installed yet', null],
   ['pending, all files match', { state: 'pending' }, 'Up to date', '1/1 files match'],
   ['failed, all files match an older version', { state: 'failed', versionId: 'v-0' }, 'Out of date', '1/1 files match'],
   ['pending, nothing expected', { state: 'pending', expected: [] }, 'Update pending', '0/0 files match'],

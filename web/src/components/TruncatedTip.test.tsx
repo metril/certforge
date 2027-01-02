@@ -87,3 +87,19 @@ it('wraps long options, hints and chips instead of cutting them off', async () =
   await user.click(screen.getByRole('combobox', { name: 'Names' }));
   expect(screen.getByRole('option', { name: new RegExp(LONG) }).querySelector('.truncate')).toBeNull();
 });
+
+// A second Tooltip around the field would close this one, so the reason shares it.
+it('shows why a field is disabled and its full value in one tip, by keyboard', async () => {
+  const { user } = renderUI(<Combobox aria-label="Credential" value="a" onChange={() => {}} options={options} placeholder="Pick" emptyText="None" disabled disabledReason="Needs a permission" />);
+  await user.tab();
+  const tip = await screen.findByRole('tooltip');
+  expect(tip).toHaveTextContent('Needs a permission');
+  expect(tip).toHaveTextContent(LONG);
+});
+
+it('shows the reason alone when the value fits', async () => {
+  overflow = false;
+  const { user } = renderUI(<Combobox aria-label="Credential" value="a" onChange={() => {}} options={options} placeholder="Pick" emptyText="None" disabled disabledReason="Needs a permission" />);
+  await user.hover(screen.getByRole('combobox', { name: 'Credential' }).parentElement!);
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Needs a permission$/);
+});

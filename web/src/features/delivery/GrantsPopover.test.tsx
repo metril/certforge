@@ -26,7 +26,7 @@ it('opens a click popover of the target grants, each linking to its grant', asyn
   await user.click(await screen.findByRole('button', { name: '2 grants' }));
   const agent = (await screen.findByText('agent · web-1 · nginx')).closest('a')!;
   expect(agent).toHaveAttribute('href', '/o/acme/clients/cl-1/certificates?open=g-a');
-  expect(within(screen.getByText('server · vault').closest('a')!).getByText('api')).toBeInTheDocument();
-  expect(screen.getByText('server · vault').closest('a')).toHaveAttribute('href', '/o/acme/delivery/targets/t-9/grants?open=g-s');
+  expect(within(screen.getByText('agentless · vault').closest('a')!).getByText('api')).toBeInTheDocument();
+  expect(screen.getByText('agentless · vault').closest('a')).toHaveAttribute('href', '/o/acme/delivery/targets/t-9/grants?open=g-s');
   expect(new URLSearchParams(query).get('deployTargetId')).toBe('t-1');
 });

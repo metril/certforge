@@ -331,7 +331,7 @@ describe('saved credentials', () => {
     const select = await within(sheet).findByRole('combobox', { name: 'Credential' });
     expect(select).toBeDisabled();
     expect(select).toHaveTextContent('lab ssh');
-    await user.hover(select.parentElement!.parentElement!);
+    await user.hover(select.parentElement!);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Needs the deploycreds:write permission');
     expect(within(sheet).getByLabelText('Username')).toBeDisabled();
     expect(within(sheet).getByRole('button', { name: 'Save' })).toBeEnabled();

@@ -24,10 +24,10 @@ import { relTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { ClientWriteTip } from '@/features/clients/detail/ClientWriteTip';
 
-const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 md:min-h-9 md:py-1';
-// The first and seventh tracks fit "Agentless" and "Installed version" with their help icons; all minimums fit at md.
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-0 lg:min-h-9 lg:py-1';
+// Rows stack below lg. At lg the minimums (with Target, "Agentless" and "Installed version") fit the card.
 // State is fixed: its widest content ("Deployed" chip with help, plus the error button) is 140px.
-const COLS = 'md:grid-cols-[minmax(106px,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(0,120px)_140px_minmax(114px,160px)_112px]';
+const COLS = 'lg:grid-cols-[minmax(106px,1fr)_minmax(0,112px)_56px_minmax(0,120px)_minmax(96px,120px)_140px_minmax(114px,160px)_112px]';
 
 const versionNote = (versionId: string | null | undefined, cert: Certificate) =>
   !versionId ? 'No version yet' : versionId === cert.currentVersion?.id ? 'Up to date' : 'Out of date';
@@ -39,14 +39,17 @@ function installedNote(d: CertificateDeployment, cert: Certificate): { version: 
   if (!dep.versionId) return { version: versionNote(dep.versionId, cert) };
   const ok = fileRows(dep).filter((r) => r.match === 'ok').length;
   const total = dep.expected.length;
-  const known = dep.state === 'ok' || dep.state === 'drift' || (!!dep.reportedAt && total > 0 && ok === total);
-  const version = known
-    ? versionNote(dep.versionId, cert)
-    : dep.installed.length === 0
-      ? 'Not installed yet'
-      : dep.state === 'failed'
-        ? 'Update failed'
-        : 'Update pending';
+  // An empty installed list proves nothing: agents send one when a fetch or pre-deploy step fails.
+  const version =
+    dep.state === 'ok' || (!!dep.reportedAt && total > 0 && ok === total)
+      ? versionNote(dep.versionId, cert)
+      : dep.state === 'drift'
+        ? 'Files changed'
+        : !dep.reportedAt
+          ? 'Not installed yet'
+          : dep.state === 'failed'
+            ? 'Update failed'
+            : 'Update pending';
   if (!dep.reportedAt) return { version };
   return { version, files: `${ok}/${total} files match`, mismatch: ok < total };
 }
@@ -162,7 +165,7 @@ export function DeploymentsTab({ cert, orgId, orgSlug }: { cert: Certificate; or
   const ServerIcon = RUNS_ON_META.server.icon;
   return (
     <Card className="grid gap-2 p-4">
-      <div className={cn('hidden gap-3 border-b border-border pb-1 text-xs text-ink-muted md:grid', COLS)}>
+      <div className={cn('hidden gap-3 border-b border-border pb-1 text-xs text-ink-muted lg:grid', COLS)}>
         <span className="inline-flex items-center gap-1">
           Client <HelpTip id="cert.deployments" />
         </span>
