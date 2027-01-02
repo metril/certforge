@@ -1,5 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { Action, ActionGroup, ActionRun, ActionSchemaEntry } from '@/api/types';
+import { apiEntry } from './apiSchema';
+import restSource from './restSchema.json';
 import type {
   AdcsProbeTemplate,
   CertBrief,
@@ -477,7 +479,7 @@ export const metaSigners: ProviderSchema[] = [
       },
     },
   },
-] as ProviderSchema[];
+].map((e) => apiEntry(e as ProviderSchema));
 
 // Provider schemas (Task 8). `secret`, `serverPath`, `unsupported`, and
 // `unsupportedReason` are non-standard keywords the real provider JSON
@@ -495,7 +497,7 @@ export const metaSigners: ProviderSchema[] = [
 // `type: 'string'` (the API's DNSCredential.config is `{[key: string]: string}`);
 // an `integer` field here (the original `ttl` fixture) is a shape the API
 // never actually sends. Field names/titles mirror the real cloudflare.json.
-export const cloudflare = {
+export const cloudflare = apiEntry({
   code: 'cloudflare',
   name: 'Cloudflare',
   aliases: ['cf'],
@@ -527,8 +529,8 @@ export const cloudflare = {
       CLOUDFLARE_PROPAGATION_TIMEOUT: { type: 'string', title: 'CLOUDFLARE_PROPAGATION_TIMEOUT', 'x-group': 'additional' },
     },
   },
-} as ProviderSchema;
-export const route53 = {
+} as ProviderSchema);
+export const route53 = apiEntry({
   code: 'route53',
   name: 'Amazon Route 53',
   aliases: ['aws', 'amazon'],
@@ -541,10 +543,10 @@ export const route53 = {
       credentialsFile: { type: 'string', title: 'Credentials file', description: 'Managed by the AWS client.', serverPath: true },
     },
   },
-} as ProviderSchema;
-export const hetzner = { code: 'hetzner', name: 'Hetzner', aliases: [], schema: { type: 'object', properties: { apiKey: { type: 'string', title: 'API key', secret: true } } } } as ProviderSchema;
-export const acmedns = { code: 'acme-dns', name: 'Joohoi ACME-DNS', aliases: ['acmedns'], schema: { type: 'object', properties: {} } } as ProviderSchema;
-export const hyperone = {
+} as ProviderSchema);
+export const hetzner = apiEntry({ code: 'hetzner', name: 'Hetzner', aliases: [], schema: { type: 'object', properties: { apiKey: { type: 'string', title: 'API key', secret: true } } } } as ProviderSchema);
+export const acmedns = apiEntry({ code: 'acme-dns', name: 'Joohoi ACME-DNS', aliases: ['acmedns'], schema: { type: 'object', properties: {} } } as ProviderSchema);
+export const hyperone = apiEntry({
   code: 'hyperone',
   name: 'HyperOne',
   aliases: [],
@@ -554,7 +556,7 @@ export const hyperone = {
     unsupportedReason: 'Requires a passport file; supported when file-backed credentials arrive in Phase 5.',
     properties: {},
   },
-} as ProviderSchema;
+} as ProviderSchema);
 export const providers: ProviderSchema[] = [acmedns, route53, cloudflare, hetzner, hyperone];
 
 export function makeClient(p: Partial<Client> = {}): Client {
@@ -631,7 +633,7 @@ export function makeAgentCA(p: Partial<AgentCA> = {}): AgentCA {
 // Mirrors internal/delivery.TraefikSchema (plan 3A Task 6). runsOn/keyPolicy
 // mirror internal/targets/traefik.go (7a-facts.md #2): agent-run, and
 // keyPolicy always because it writes privkey.pem.
-export const traefikSchema = {
+export const traefikSchema = apiEntry({
   code: 'traefik',
   name: 'Traefik (file provider)',
   aliases: [],
@@ -667,14 +669,14 @@ export const traefikSchema = {
       stores: { type: 'array', title: 'TLS stores', description: "Overrides the target's stores for this certificate. Empty means the target's.", items: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' } },
     },
   },
-} as ProviderSchema;
+} as ProviderSchema);
 
 // Mirrors internal/deploy/vaultkv.go's vaultKVSchema verbatim (Task 8). The
 // display name is bare now that RunsOnChip (7B, R12) carries "runs on
 // server" instead of the name suffix. runsOn/keyPolicy mirror
 // internal/deploy/vaultkv.go (7a-facts.md #2): server-run, keyPolicy
 // optional (only needs the key when includeKey is set).
-export const vaultKvSchema = {
+export const vaultKvSchema = apiEntry({
   code: 'vault-kv',
   name: 'Vault KV',
   aliases: [],
@@ -714,14 +716,14 @@ export const vaultKvSchema = {
       },
     },
   },
-} as ProviderSchema;
+} as ProviderSchema);
 
 // Test-only fixture (task-1-brief.md): an `either`-runs-on, `always`-key-policy
 // type with a secret field carrying a schema `default`, so tests can exercise
 // the either-defaults-to-agent rule, the server-side keys:export gate and the
 // stored-secret-default-overwrite guard (stripSecretDefaults) without relying
 // on a shipped type. Never registered in the real product.
-export const testSecretSchema = {
+export const testSecretSchema = apiEntry({
   code: 'test-secret',
   name: 'Test secret',
   aliases: [],
@@ -734,7 +736,7 @@ export const testSecretSchema = {
       token: { type: 'string', secret: true, default: 'default-token', title: 'Token' },
     },
   },
-} as ProviderSchema;
+} as ProviderSchema);
 
 export function makeAttempt(p: Partial<Attempt> = {}): Attempt {
   return {
@@ -948,7 +950,7 @@ export const metaNotifiers: ProviderSchema[] = [
   { code: 'discord', name: 'Discord', aliases: [], schema: discordNotifierSchema },
   { code: 'ntfy', name: 'ntfy', aliases: [], schema: ntfyNotifierSchema },
   { code: 'homeassistant', name: 'Home Assistant', aliases: [], schema: homeassistantNotifierSchema },
-] as ProviderSchema[];
+].map((e) => apiEntry(e as ProviderSchema));
 
 /** The overview summary's brief for a full test certificate. */
 export function briefOf(c: Certificate): CertBrief {
@@ -983,7 +985,7 @@ export function overviewOf(certs: Certificate[]): CertificateOverview {
 export const emptyOverview: CertificateOverview = { counts: { active: 0, pending: 0, failed: 0, expired: 0, revoked: 0, total: 0 }, items: [], beyond: 0, truncated: false };
 
 // internal/deploy/ssh.go: server-run, keyPolicy optional.
-export const sshSchema = {
+export const sshSchema = apiEntry({
   code: 'ssh',
   name: 'SSH (files + commands)',
   aliases: [],
@@ -1020,10 +1022,13 @@ export const sshSchema = {
       timeoutSeconds: { type: 'integer', minimum: 5, maximum: 300, default: 60, title: 'Timeout (seconds)' },
     },
   },
-};
+});
+
+// internal/deploy/rest.go: restSchema.json is its const, in source order.
+export const restSchema = apiEntry({ code: 'rest', name: 'REST API', aliases: [], runsOn: 'server', keyPolicy: 'always', schema: restSource });
 
 // internal/deploy/pikvm.go: server-run, no key.
-export const pikvmSchema = {
+export const pikvmSchema = apiEntry({
   code: 'pikvm',
   name: 'PiKVM',
   aliases: [],
@@ -1047,10 +1052,10 @@ export const pikvmSchema = {
       timeoutSeconds: { type: 'integer', minimum: 5, maximum: 300, default: 60, title: 'Timeout (seconds)' },
     },
   },
-};
+});
 
 // internal/deploy/glkvm.go: server-run, no key.
-export const glkvmSchema = {
+export const glkvmSchema = apiEntry({
   code: 'glkvm',
   name: 'GL.iNet Comet KVM',
   aliases: [],
@@ -1074,7 +1079,7 @@ export const glkvmSchema = {
       timeoutSeconds: { type: 'integer', minimum: 5, maximum: 300, default: 60, title: 'Timeout (seconds)' },
     },
   },
-};
+});
 
 // internal/targets/credentials.go: the deploy credential kinds (GET /meta/schemas deployCredentials).
 export const deployCredentialKinds = [
@@ -1114,7 +1119,7 @@ export const deployCredentialKinds = [
     name: 'API token',
     schema: { type: 'object', additionalProperties: false, required: ['token'], properties: { token: { type: 'string', secret: true, minLength: 1, title: 'Token' } } },
   },
-];
+].map(apiEntry);
 
 export function makeDeployCredential(p: Partial<DeployCredential> = {}): DeployCredential {
   return { id: 'dc-1', orgId: 'org-1', name: 'lab ssh', kind: 'ssh', config: { username: 'root' }, storedSecrets: ['privateKey'], usedBy: 0, ...p };
@@ -1195,4 +1200,4 @@ export const metaActions: ActionSchemaEntry[] = [
     schema: actionSchema({ host: { type: 'string', minLength: 1, maxLength: 253, title: 'Host' }, port: { type: 'integer', minimum: 1, maximum: 65535, default: 443, title: 'Port' } }, ['host']),
   },
   { code: 'wait', name: 'Wait', runsOn: 'server', phaseHint: '', targetTypes: [], schema: actionSchema({ seconds: { type: 'integer', minimum: 1, maximum: 300, title: 'Seconds' } }, ['seconds']) },
-];
+].map((e) => apiEntry(e as ActionSchemaEntry));

@@ -4,6 +4,7 @@ import type { FieldProps } from '@rjsf/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconButton } from '@/components/IconButton';
+import { sameValue } from '@/lib/sameValue';
 
 const MAX_HEADERS = 20;
 
@@ -56,10 +57,10 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
   const nextId = useRef(0);
   const [rows, setRows] = useState<Row[]>(() => rowsOf(formData, nextId));
   // The last value this field emitted: a different formData came from outside (Discard).
-  const emitted = useRef(JSON.stringify(formData));
+  const emitted = useRef<unknown>(formData);
   useEffect(() => {
-    if (JSON.stringify(formData) === emitted.current) return;
-    emitted.current = JSON.stringify(formData);
+    if (sameValue(formData, emitted.current)) return;
+    emitted.current = formData;
     setRows(rowsOf(formData, nextId));
   }, [formData]);
   const off = disabled || readonly;
@@ -68,7 +69,7 @@ export function HeadersField({ fieldPathId, formData, onChange, disabled, readon
   function commit(next: Row[]) {
     setRows(next);
     const out = duplicateNames(next, caseSensitive).length > 0 ? null : toObject(next);
-    emitted.current = JSON.stringify(out);
+    emitted.current = out;
     onChange(out, fieldPathId.path);
   }
 

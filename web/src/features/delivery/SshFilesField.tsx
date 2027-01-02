@@ -8,6 +8,7 @@ import { Combobox, type ComboOption } from '@/components/Combobox';
 import { HelpTip } from '@/components/HelpTip';
 import { IconButton } from '@/components/IconButton';
 import { help } from '@/lib/help';
+import { sameValue } from '@/lib/sameValue';
 import { cn } from '@/lib/utils';
 
 type File_ = { path: string; content: string; mode?: string };
@@ -37,6 +38,12 @@ function toFiles(rows: Row[]): File_[] {
   return rows.map(({ path, content, mode }) => ({ path, content, ...(mode !== '' ? { mode } : {}) }));
 }
 
+/** RJSF refills the schema default into a mode the rows left out, so absent,
+ * empty and default are the same file. */
+function comparable(files: unknown, modeDefault: string): unknown {
+  return Array.isArray(files) ? (files as File_[]).map((f) => ({ ...f, mode: f.mode || modeDefault })) : files;
+}
+
 /** Server 422s arrive as `files[1].path: ...` messages on the field itself. */
 function serverErrors(errors: string[] | undefined): Map<string, string> {
   const out = new Map<string, string>();
@@ -56,13 +63,14 @@ function serverErrors(errors: string[] | undefined): Map<string, string> {
 export function SshFilesField({ fieldPathId, formData, onChange, disabled, readonly, schema, uiSchema, errorSchema, rawErrors, registry }: FieldProps) {
   const nextId = useRef(0);
   const [rows, setRows] = useState<Row[]>(() => rowsOf(formData, nextId));
+  const modeDefault = (schema.items as { properties?: { mode?: { default?: string } } } | undefined)?.properties?.mode?.default ?? '';
   // The last value this field emitted: a different formData came from outside (Discard).
-  const emitted = useRef(JSON.stringify(formData));
+  const emitted = useRef<unknown>(formData);
   useEffect(() => {
-    if (JSON.stringify(formData) === emitted.current) return;
-    emitted.current = JSON.stringify(formData);
+    if (sameValue(comparable(formData, modeDefault), comparable(emitted.current, modeDefault))) return;
+    emitted.current = formData;
     setRows(rowsOf(formData, nextId));
-  }, [formData]);
+  }, [formData, modeDefault]);
   if (uiSchema?.['ui:widget'] === 'hidden') return null;
 
   const off = disabled || readonly;
@@ -75,7 +83,7 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
   function commit(next: Row[]) {
     setRows(next);
     const out = toFiles(next);
-    emitted.current = JSON.stringify(out);
+    emitted.current = out;
     onChange(out, fieldPathId.path);
   }
   const patch = (id: number, p: Partial<Row>) => commit(rows.map((r) => (r.id === id ? { ...r, ...p } : r)));
