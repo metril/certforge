@@ -2,6 +2,14 @@
 
 All notable changes to CertForge are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases from here on are cut and written by [release-please](https://github.com/googleapis/release-please) from commit messages on `main`; see docs/development.md#releases. Everything below "Pre-release history" predates that and was written by hand.
 
+## [0.45.4](https://github.com/metril/certforge/compare/v0.45.3...v0.45.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** upgrade the API code generator and runtime ([b40afd6](https://github.com/metril/certforge/commit/b40afd637ed5d2764e4ac4d8854237d46efd8ab2))
+* **deps:** upgrade the API code generator and runtime ([7685cd0](https://github.com/metril/certforge/commit/7685cd001f367e4425cc45c3bb9a27351aee5a6d))
+
 ## [0.45.3](https://github.com/metril/certforge/compare/v0.45.2...v0.45.3) (2027-01-02)
 
 
