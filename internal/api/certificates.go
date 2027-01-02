@@ -525,6 +525,10 @@ var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 // 500. der only holds cert, chain and key, one part per file;
 // render.ErrNotDER (fullchain, combined) is 422.
 func (s *Server) DownloadCertificateVersion(ctx context.Context, r gen.DownloadCertificateVersionRequestObject) (gen.DownloadCertificateVersionResponseObject, error) {
+	// The generated wrapper accepts a present but empty required parameter.
+	if r.Params.Parts == "" {
+		return nil, badRequest("Query argument parts is required, but not found")
+	}
 	if _, err := authorize(ctx, authz.ActionCertsRead, &r.OrgId); err != nil {
 		return nil, err
 	}

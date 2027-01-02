@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 GO ?= go
 SQLC_VERSION := v1.27.0
-OAPI_CODEGEN_VERSION := v2.4.1
+OAPI_CODEGEN_VERSION := v2.9.0
 GOLANGCI_LINT_VERSION := v2.16.0
 SWAGGER_UI_VERSION := 5.36.0
 COMPOSE_TEST := docker compose -p certforge-e2e -f deploy/compose.yaml -f deploy/compose.test.yaml

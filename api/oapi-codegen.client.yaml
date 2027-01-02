@@ -9,3 +9,5 @@ output-options:
   # collide with oapi-codegen's own generated HTTP client type, both named
   # Client in this package.
   client-type-name: APIClient
+compatibility:
+  disable-enum-value-conflict-resolution: true
