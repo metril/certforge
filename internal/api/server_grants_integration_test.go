@@ -1314,3 +1314,40 @@ func TestServerGrantStepsCannotCrossOrgs(t *testing.T) {
 		}
 	}
 }
+
+// TestGetCertificateGrantCount covers the detail response's grantCount: it
+// counts live agent and server grants alike, as the list does.
+func TestGetCertificateGrantCount(t *testing.T) {
+	f := newAgentFixture(t)
+	op := f.as("operator")
+	targetID, _ := f.serverTarget(t, "vault", nil)
+	certID, _ := f.currentCert(t, "web")
+	count := func() int {
+		t.Helper()
+		res, err := f.srv.GetCertificate(op, gen.GetCertificateRequestObject{OrgId: f.org, Id: certID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := res.(gen.GetCertificate200JSONResponse).GrantCount
+		if n == nil {
+			t.Fatal("grantCount missing")
+		}
+		return *n
+	}
+	if n := count(); n != 0 {
+		t.Fatalf("grantCount with no grants = %d, want 0", n)
+	}
+	c := f.activeClient(t, "web-1")
+	layout := f.layout(t, "pem", "/etc/ssl/web.pem")
+	if _, err := f.srv.CreateGrant(op, gen.CreateGrantRequestObject{OrgId: f.org, Id: c.ID,
+		Body: &gen.GrantInput{CertificateId: certID, Delivery: push(), LayoutId: &layout}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.srv.CreateServerGrant(op, gen.CreateServerGrantRequestObject{OrgId: f.org, Id: targetID,
+		Body: &gen.ServerGrantInput{CertificateId: certID}}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 2 {
+		t.Fatalf("grantCount = %d, want 2", n)
+	}
+}

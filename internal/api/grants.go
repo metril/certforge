@@ -1013,7 +1013,7 @@ func (s *Server) redeployServerGrant(ctx context.Context, r gen.RedeployGrantReq
 	return gen.RedeployGrant200JSONResponse(out), nil
 }
 
-// addGrantCounts sets grantCount on certificate list items.
+// addGrantCounts sets grantCount (live agent and server grants) on certificates.
 func (s *Server) addGrantCounts(ctx context.Context, items []gen.Certificate) error {
 	ids := make([]uuid.UUID, len(items))
 	for i, c := range items {

@@ -275,7 +275,14 @@ func (s *Server) GetCertificate(ctx context.Context, r gen.GetCertificateRequest
 		return nil, mapErr(err)
 	}
 	o, err := s.certOut(ctx, c)
-	return gen.GetCertificate200JSONResponse(o), err
+	if err != nil {
+		return nil, err
+	}
+	items := []gen.Certificate{o}
+	if err := s.addGrantCounts(ctx, items); err != nil {
+		return nil, err
+	}
+	return gen.GetCertificate200JSONResponse(items[0]), nil
 }
 
 // UpdateCertificate replaces a definition; changing names queues a new

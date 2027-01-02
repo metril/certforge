@@ -1292,7 +1292,7 @@ type Certificate struct {
 	// FailureCount Consecutive failed attempts.
 	FailureCount int `json:"failureCount"`
 
-	// GrantCount Live grants of this certificate to clients; set on list responses.
+	// GrantCount Live grants of this certificate to clients and server-run targets; set on list and detail responses.
 	GrantCount *int `json:"grantCount,omitempty"`
 
 	// Id Certificate id.
