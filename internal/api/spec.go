@@ -16,7 +16,7 @@ import (
 var docsFS embed.FS
 
 var specJSON = sync.OnceValues(func() ([]byte, error) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		return nil, err
 	}

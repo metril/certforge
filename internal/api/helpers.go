@@ -5,8 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	strictnethttp "github.com/oapi-codegen/runtime/strictmiddleware/nethttp"
-
+	"github.com/metril/certforge/internal/api/gen"
 	"github.com/metril/certforge/internal/audit"
 )
 
@@ -18,7 +17,7 @@ type httpPair struct {
 }
 
 // withHTTP exposes the raw writer and request to strict handlers (cookies, TLS).
-func withHTTP(f strictnethttp.StrictHTTPHandlerFunc, _ string) strictnethttp.StrictHTTPHandlerFunc {
+func withHTTP(f gen.StrictHandlerFunc, _ string) gen.StrictHandlerFunc {
 	return func(ctx context.Context, w http.ResponseWriter, r *http.Request, req interface{}) (interface{}, error) {
 		return f(context.WithValue(ctx, httpCtxKey{}, httpPair{w: w, r: r}), w, r, req)
 	}

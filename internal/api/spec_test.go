@@ -14,7 +14,7 @@ import (
 )
 
 func TestSpecDocumentsProblems(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestSpecDocumentsProblems(t *testing.T) {
 }
 
 func TestSpecDescribesEveryField(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestSpecDescribesEveryField(t *testing.T) {
 }
 
 func TestPhase3OperationsDeclared(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestPhase3OperationsDeclared(t *testing.T) {
 }
 
 func TestPhase4OperationsDeclared(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestPhase4OperationsDeclared(t *testing.T) {
 }
 
 func TestPhase5OperationsDeclared(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestPhase5OperationsDeclared(t *testing.T) {
 }
 
 func TestPhase6OperationsDeclared(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestPhase6OperationsDeclared(t *testing.T) {
 // carrying them), DeployTargetInput's runsOn, and RewrapTable ending with
 // deploy_targets (Task 1 wired the Go side; this is the spec catching up).
 func TestPhase7SpecDeclared(t *testing.T) {
-	sw, err := gen.GetSwagger()
+	sw, err := gen.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}

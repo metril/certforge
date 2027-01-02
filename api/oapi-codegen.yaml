@@ -7,3 +7,8 @@ generate:
   embedded-spec: true
 output-options:
   skip-prune: true
+compatibility:
+  # Response headers stay plain strings, as before oapi-codegen v2.6.0.
+  headers-implicitly-required: true
+  # Keep the enum constant names oapi-codegen v2.4.1 produced.
+  disable-enum-value-conflict-resolution: true
