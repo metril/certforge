@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { overflows } from '@/lib/overflows';
 import { cn } from '@/lib/utils';
-
-const overflows = (el: HTMLElement | null) => !!el && el.scrollWidth > el.clientWidth;
 
 type Props = {
   /** The full text of the trigger's label. */

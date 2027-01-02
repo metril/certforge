@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { CertificateDeployment, Grant, ServerDeploymentStatus } from '@/api/types';
 import { server } from '@/test/server';
 import { authHandlers, makeCert, makeDeployment, makeGrant, makeSite, meWith, url } from '@/test/fixtures';
@@ -262,4 +262,21 @@ it('explains the Agentless and Installed version labels', async () => {
   await user.click(within(serverRow(list, 'firewall')).getByRole('button', { name: 'Help: Agentless' }));
   expect(await screen.findByRole('dialog')).toHaveTextContent(help['deploy.agentless'].text);
   expect(screen.getByRole('button', { name: 'Help: Installed version' })).toBeInTheDocument();
+});
+
+it('shows cut-off client and target names in full, one tooltip at a time, with the connection never truncated away', async () => {
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+  // Hovering a link preloads its page.
+  server.use(http.get(url('/orgs/org-1/clients/cl-1'), () => HttpResponse.json({}, { status: 404 })));
+  const { user } = renderRoute('/o/acme/certificates/c-1/deployments');
+  const list = await screen.findByRole('list', { name: 'Deployments' });
+  await user.hover(within(list).getByRole('link', { name: 'edge traefik' }));
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('edge traefik');
+  // jsdom has no rects, so Radix's hover grace area never clears by pointer.
+  await user.keyboard('{Escape}');
+  await user.hover(within(list).getByRole('link', { name: 'web-1' }));
+  await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('web-1'));
+  expect(within(clientRow(list, 'web-1')).getByText('Online').parentElement).toHaveClass('shrink-0');
+  vi.restoreAllMocks();
 });

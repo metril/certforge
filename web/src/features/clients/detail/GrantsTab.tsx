@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { HelpTip } from '@/components/HelpTip';
 import { ServerDeploymentChip } from '@/components/ServerDeploymentChip';
+import { Truncate } from '@/components/Truncate';
 import { ToneChip } from '@/components/StatusChip';
 import { SwitchField } from '@/components/SwitchField';
 import { Button } from '@/components/ui/button';
@@ -124,15 +125,17 @@ export function GrantsTab({ client, orgId, orgSlug, canWrite, open, onOpen, empt
       </>
     );
   };
+  // Without the permission or an id there is no name to cut off, and the dash has its own tooltip.
+  const named = (id: string | null, name: ReactNode) => (id && canDelivery ? <Truncate>{name}</Truncate> : name);
   const targetCell = (g: Grant) =>
     g.runsOn === 'server' ? (
       <span className="flex min-w-0 items-center gap-1">
         <ToneChip tone="neutral" icon={Server} label="Agentless" />
-        <span className="min-w-0 truncate">{targetName(g.deployTargetId)}</span>
+        <span className="min-w-0">{named(g.deployTargetId, targetName(g.deployTargetId))}</span>
       </span>
     ) : (
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{targetName(g.deployTargetId)}</span>
+        <span className="min-w-0">{named(g.deployTargetId, targetName(g.deployTargetId))}</span>
         {optionsMeta(g)}
       </span>
     );
@@ -283,7 +286,7 @@ export function GrantsTab({ client, orgId, orgSlug, canWrite, open, onOpen, empt
                 <TableRow className="h-9">
                   <TableCell className="py-1">{certLink(g)}</TableCell>
                   <TableCell className="py-1">{DELIVERY_LABEL[g.delivery]}</TableCell>
-                  <TableCell className="truncate py-1">{layoutName(g.layoutId)}</TableCell>
+                  <TableCell className="truncate py-1">{named(g.layoutId, layoutName(g.layoutId))}</TableCell>
                   <TableCell className="truncate py-1">{targetCell(g)}</TableCell>
                   <TableCell className="py-1 tabular-nums">
                     <StepsPopover steps={g.steps} />

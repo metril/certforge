@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, type LinkProps } from '@tanstack/react-router';
+import { Truncate } from '@/components/Truncate';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 export type PrimaryCellProps = {
@@ -21,12 +22,16 @@ export type PrimaryCellProps = {
 export function PrimaryCell({ primary, link, meta = [], metaTitle, lead }: PrimaryCellProps) {
   const parts = meta.filter((m): m is string => !!m);
   const text = parts.join(' · ');
-  const head = link ? (
-    <Link {...(link as LinkProps)} onClick={(e) => e.stopPropagation()} className="block truncate font-semibold hover:underline">
-      {primary}
-    </Link>
-  ) : (
-    <span className="block truncate font-semibold">{primary}</span>
+  const head = (
+    <Truncate className="font-semibold">
+      {link ? (
+        <Link {...(link as LinkProps)} onClick={(e) => e.stopPropagation()} className="block truncate hover:underline">
+          {primary}
+        </Link>
+      ) : (
+        <span className="block truncate">{primary}</span>
+      )}
+    </Truncate>
   );
   return (
     <div className="min-w-0">
