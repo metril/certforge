@@ -25,8 +25,8 @@ export function Truncate({ children, className }: { children: ReactNode; classNa
   return (
     <Tooltip open={tip !== null} onOpenChange={(o) => setTip(o && isCut(ref.current!) ? (ref.current!.textContent ?? '') : null)}>
       <TooltipTrigger asChild>
-        {/* The inset outline keeps a link's focus ring from being clipped. */}
-        <span ref={ref} tabIndex={focusable ? 0 : undefined} className={cn('block min-w-0 truncate focus-visible:-outline-offset-2 [&_:focus-visible]:-outline-offset-2', className)}>
+        {/* The inset outline and ring keep a link's focus mark from being clipped. */}
+        <span ref={ref} tabIndex={focusable ? 0 : undefined} className={cn('block min-w-0 truncate focus-visible:-outline-offset-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:ring-inset', className)}>
           {children}
         </span>
       </TooltipTrigger>
