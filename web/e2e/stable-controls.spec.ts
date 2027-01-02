@@ -260,3 +260,17 @@ test('a busy button keeps its width', async ({ page }) => {
   await expect(button).toHaveAccessibleName(/Signing in/);
   expect((await button.boundingBox())?.width).toBeCloseTo(before!.width, 0);
 });
+
+// A closing list returns focus when its exit animation ends, which used to
+// close a menu opened in the meantime.
+test('a menu opened right after picking an option stays open', async ({ page }) => {
+  await page.goto('/login');
+  await signInLocal(page);
+  await expect(page).toHaveURL(new RegExp(`${O}/overview`));
+  await page.goto(`${O}/audit`);
+  await page.getByRole('combobox', { name: 'Resource type' }).click();
+  await choose(page.getByRole('option').first());
+  await page.getByRole('button', { name: /^Account menu for/ }).click();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('radio', { name: 'Light' })).toBeVisible();
+});

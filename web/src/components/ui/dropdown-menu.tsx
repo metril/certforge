@@ -4,11 +4,17 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+import { TriggerContext, useCloseAutoFocus, useTriggerRef } from "./focus-return"
 
 function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+  const trigger = React.useRef<HTMLElement>(null)
+  return (
+    <TriggerContext.Provider value={trigger}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+    </TriggerContext.Provider>
+  )
 }
 
 function DropdownMenuPortal({
@@ -28,7 +34,7 @@ const DropdownMenuTrigger = React.forwardRef<
 >(function DropdownMenuTrigger({ ...props }, ref) {
   return (
     <DropdownMenuPrimitive.Trigger
-      ref={ref}
+      ref={useTriggerRef(ref)}
       data-slot="dropdown-menu-trigger"
       {...props}
     />
@@ -39,7 +45,8 @@ DropdownMenuTrigger.displayName = "DropdownMenuTrigger"
 const DropdownMenuContent = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentProps<typeof DropdownMenuPrimitive.Content>
->(function DropdownMenuContent({ className, sideOffset = 4, ...props }, ref) {
+>(function DropdownMenuContent({ className, sideOffset = 4, onCloseAutoFocus, ...props }, ref) {
+  const closeAutoFocus = useCloseAutoFocus(onCloseAutoFocus)
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -51,6 +58,7 @@ const DropdownMenuContent = React.forwardRef<
           className
         )}
         {...props}
+        onCloseAutoFocus={closeAutoFocus}
       />
     </DropdownMenuPrimitive.Portal>
   )
