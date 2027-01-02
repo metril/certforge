@@ -2,6 +2,17 @@
 
 All notable changes to CertForge are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases from here on are cut and written by [release-please](https://github.com/googleapis/release-please) from commit messages on `main`; see docs/development.md#releases. Everything below "Pre-release history" predates that and was written by hand.
 
+## [0.45.5](https://github.com/metril/certforge/compare/v0.45.4...v0.45.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **web:** address review of the dropdown and deployments changes ([dccc1fc](https://github.com/metril/certforge/commit/dccc1fcbddf585d12c25b91e9489c5ba8eaeef71))
+* **web:** name the CertForge server where work runs on it ([b0946dd](https://github.com/metril/certforge/commit/b0946dd0b531adc35f8cb8f9547ef39b877c86a0))
+* **web:** readable dropdowns and a clearer Deployments tab ([911cea4](https://github.com/metril/certforge/commit/911cea45301ae5f4b170080dec7b12973d34af2c))
+* **web:** say what is really installed on the Deployments tab ([d3fd2dc](https://github.com/metril/certforge/commit/d3fd2dc18484c68e17adec7712ef9ddc304dfd7d))
+* **web:** show the full text of truncated dropdown values ([a329654](https://github.com/metril/certforge/commit/a32965419b5ab71b387d01b73f5755a4224cc1ba))
+
 ## [0.45.4](https://github.com/metril/certforge/compare/v0.45.3...v0.45.4) (2027-01-02)
 
 
