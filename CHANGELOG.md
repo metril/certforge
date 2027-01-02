@@ -2,6 +2,16 @@
 
 All notable changes to CertForge are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases from here on are cut and written by [release-please](https://github.com/googleapis/release-please) from commit messages on `main`; see docs/development.md#releases. Everything below "Pre-release history" predates that and was written by hand.
 
+## [0.45.6](https://github.com/metril/certforge/compare/v0.45.5...v0.45.6) (2027-01-02)
+
+
+### Bug Fixes
+
+* **web:** keep a menu open when another list has just closed ([3d97d1d](https://github.com/metril/certforge/commit/3d97d1dec4fb7abee07916fa84322850bee8525d))
+* **web:** keep menus open and show cut-off names in tables ([bee12d0](https://github.com/metril/certforge/commit/bee12d0732c18526c604190e74ef5490f7a91914))
+* **web:** keep the focus ring of a truncated link visible ([17710d4](https://github.com/metril/certforge/commit/17710d45b6cc650fbc9c18cc0866480a967f7536))
+* **web:** show cut-off names in tables ([6579a69](https://github.com/metril/certforge/commit/6579a699c535d895985694a0dbd6ad00b754adf7))
+
 ## [0.45.5](https://github.com/metril/certforge/compare/v0.45.4...v0.45.5) (2027-01-02)
 
 
