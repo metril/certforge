@@ -18,14 +18,13 @@ const choose = async (option: Locator) => {
   await expect(option).toBeVisible();
   await option.evaluate((n: HTMLElement) => n.click());
 };
-/** A multi-select stays open after a pick, and the first Escape may only close a tooltip. */
-const closeList = async (page: Page) => {
-  const list = page.locator('[data-slot=popover-content][data-state=open]');
-  for (let n = 0; n < 3 && (await list.count()) > 0; n++) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(50);
-  }
-};
+/** A multi-select stays open after a pick, and a fading tooltip swallows Escape until it is gone. */
+const closeList = (page: Page) =>
+  expect(async () => {
+    const list = page.locator('[data-slot=popover-content][data-state=open]');
+    if ((await list.count()) > 0) await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0, { timeout: 200 });
+  }).toPass({ timeout: 5_000 });
 /** Fields side by side must share a height and a center line; a pixel or two off reads as sloppy. */
 const level = (page: Page) =>
   page.evaluate(() => {
