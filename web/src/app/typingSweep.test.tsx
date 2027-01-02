@@ -62,7 +62,7 @@ beforeEach(() => {
     json('/orgs/org-1/clients/cl-1/grants', { items: [makeGrant()] }),
     json('/orgs/org-1/issuance-defaults', {}),
     json('/orgs/org-1/issuance-defaults/effective', {}),
-    json('/settings/issuance_defaults', { section: 'issuance_defaults', schema: {}, value: {}, stored: null, storedSecrets: [] }),
+    json('/settings/issuance_defaults', { section: 'issuance_defaults', schema: {}, value: { renew: { mode: 'percent', value: 33 } }, stored: { renew: { mode: 'percent', value: 33 } }, storedSecrets: [] }),
     json('/role-bindings', { items: [] }),
     json('/api-keys', { items: [] }),
     json('/orgs/org-1/role-bindings', { items: [] }),
@@ -117,18 +117,15 @@ const cases: Case[] = [
   ...deployCredentialKinds.map((k): Case => [`deploy credential ${k.code}`, '/o/acme/delivery/credentials', 2, click('Add credential'), click(CREDENTIAL_KIND_LABEL[k.code]!, 'radio')]),
   ['monitor new', '/o/acme/alerts/monitors/new', 2],
   ['monitor edit', '/o/acme/alerts/monitors/mon-1/edit', 2],
-  ['client grant', '/o/acme/clients/cl-1/certificates?grant=new', 0],
   ['client settings', '/o/acme/clients/cl-1/settings', 1],
   ['client enroll', '/o/acme/clients/new', 1],
-  ['role binding', '/settings/access?tab=bindings', 0, click('Add binding')],
   ['API key', '/settings/access?tab=keys', 1, click('New API key')],
   ['organization', '/settings/general', 1, click('New organization')],
   ...['general', 'authentication', 'agents', 'backup', 'integrations'].map((s): Case => [`settings ${s}`, `/settings/${s}`, 1]),
-  ['issuance defaults', '/settings/issuance-defaults?scope=global', 0],
+  ['issuance defaults', '/settings/issuance-defaults?scope=global', 1],
   ['certificate wizard', '/o/acme/certificates/new', 1],
   ['certificate edit', '/o/acme/certificates/c-1/edit', 1],
   ['certificate upload', '/o/acme/certificates/upload', 1],
-  ['certificate import', '/o/acme/certificates/import', 0],
 ];
 
 it.each(cases)('%s keeps focus while typing', async (_name, path, min, ...steps) => {

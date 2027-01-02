@@ -91,18 +91,19 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
     const client = (errorSchema as Record<string, { [c: string]: { __errors?: string[] } } | undefined> | undefined)?.[i]?.[cell]?.__errors?.[0];
     return client ?? server.get(`${i}.${cell}`);
   };
-  const GRID = 'grid grid-cols-[minmax(0,1fr)_10rem_1.5rem_4.5rem_auto] gap-1.5 items-start';
+  // On a phone the path takes its own line; beside the other cells it would shrink to nothing.
+  const GRID = 'grid grid-cols-[minmax(0,1fr)_1.5rem_4.5rem_2.25rem] gap-1.5 items-start sm:grid-cols-[minmax(0,1fr)_10rem_1.5rem_4.5rem_2.25rem]';
 
   return (
     <div className="grid gap-2">
       <div className={cn(GRID, 'text-xs text-ink-muted')}>
-        <span>Remote path</span>
+        <span className="col-span-full sm:col-span-1">Remote path</span>
         <span className="inline-flex items-center gap-1">
           Content <HelpTip id="sshFiles.content" label="Content" />
         </span>
         <span />
         <span>Mode</span>
-        <span className="w-8" />
+        <span />
       </div>
       {rows.map((r, i) => {
         const cellErrors = (['path', 'content', 'mode'] as const).map((c) => errorOf(i, c));
@@ -113,7 +114,7 @@ export function SshFilesField({ fieldPathId, formData, onChange, disabled, reado
               <Input
                 aria-label={`File ${i + 1} remote path`}
                 aria-invalid={cellErrors[0] ? true : undefined}
-                className="font-mono text-xs"
+                className="col-span-full font-mono text-xs sm:col-span-1"
                 placeholder="/etc/ssl/certs/site.pem"
                 value={r.path}
                 disabled={off}

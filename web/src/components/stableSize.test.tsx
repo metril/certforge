@@ -51,6 +51,7 @@ it('SegmentedControl shows selection without changing font weight', () => {
   const [on, off] = screen.getAllByRole('radio');
   expect(on!.className).toBe(off!.className);
   expect(on!.className).not.toMatch(/data-\[state=on\]:font-/);
+  expect(on).toHaveClass('data-[state=on]:ring-primary');
 });
 
 it('StableLabel stacks every label and names only the current one', () => {
