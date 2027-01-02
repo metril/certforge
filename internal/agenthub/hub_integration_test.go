@@ -93,7 +93,9 @@ func TestServeVerifyClosesRevokedClient(t *testing.T) {
 	if code := s.closeCode(t); code != agentproto.CloseRevoked {
 		t.Fatalf("code %d", code)
 	}
-	<-done
+	if err := <-done; err != nil {
+		t.Logf("serve ended: %v", err)
+	}
 	if h.Connected(en.Client.ID) {
 		t.Fatal("still connected after the re-check rejected a revoked client")
 	}
