@@ -241,7 +241,7 @@ test('server grant', async ({ page }) => {
   const targetSheet = page.getByRole('main');
   await targetSheet.getByLabel('Name', { exact: true }).fill('e2e-vault-kv');
   // The segment's accessible name is the type name plus its RunsOnChip
-  // label ("Vault KV" + "Server"), not the old parenthetical text.
+  // label ("Vault KV" + "CertForge server"), not the old parenthetical text.
   await pickTargetType(targetSheet, /^Vault KV/);
   await targetSheet.getByRole('button', { name: 'Save' }).click();
   await expect(targetSheet.getByRole('button', { name: 'Save' })).toBeHidden();

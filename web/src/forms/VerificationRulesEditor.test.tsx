@@ -39,7 +39,7 @@ it('dns-01 shows the credential combobox', () => {
 it('http-01 shows Served by, defaulting to server with no client picker', () => {
   renderUI(<Harness initial={[{ match: 'example.com', method: 'http-01', via: 'server' }]} />);
   expect(screen.getByRole('radiogroup', { name: 'Rule 1 served by' })).toBeInTheDocument();
-  expect(screen.getByRole('radio', { name: 'Server' })).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('radio', { name: 'CertForge server' })).toHaveAttribute('aria-checked', 'true');
   expect(screen.queryByRole('combobox', { name: 'Rule 1 client' })).toBeNull();
 });
 
@@ -60,7 +60,7 @@ it('tls-alpn-01 shows a client combobox filtered by its own capability, no Serve
 it('switching a row to HTTP clears its DNS credential and defaults via to server', async () => {
   const { user } = renderUI(<Harness initial={[{ match: 'example.com', method: 'dns-01', dnsCredentialId: 'd-1' }]} />);
   await user.click(within(screen.getByRole('radiogroup', { name: 'Rule 1 method' })).getByRole('radio', { name: 'HTTP' }));
-  expect(screen.getByRole('radio', { name: 'Server' })).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('radio', { name: 'CertForge server' })).toHaveAttribute('aria-checked', 'true');
   expect(screen.queryByRole('combobox', { name: 'Rule 1 credential' })).toBeNull();
 });
 

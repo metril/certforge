@@ -251,7 +251,7 @@ export function TargetForm({ orgId, orgSlug, target, types, readOnly = false }: 
               label: (
                 <>
                   <ServerIcon className="size-4" aria-hidden />
-                  Server
+                  CertForge server
                 </>
               ),
               ...runsOnOption('server'),

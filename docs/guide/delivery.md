@@ -6,14 +6,14 @@ Three target types ship with CertForge:
 
 | Type | Runs on | Private key |
 |---|---|---|
-| Traefik (`traefik`) | An agent | Always sent |
-| Vault KV (`vault-kv`) | The server | Only if you switch on **Include private key** |
-| Authentik (`authentik`) | The server | Always sent |
-| SSH (`ssh`) | The server | Only when a file uses `key` or `bundle` |
-| pfSense Plus (`pfsense`) | The server | Always sent |
-| TrueNAS SCALE (`truenas`) | The server | Always sent |
-| MikroTik RouterOS (`routeros`) | The server | Always sent |
-| REST API (`rest`) | The server | Always sent |
+| Traefik (`traefik`) | Agent | Always sent |
+| Vault KV (`vault-kv`) | CertForge server | Only if you switch on **Include private key** |
+| Authentik (`authentik`) | CertForge server | Always sent |
+| SSH (`ssh`) | CertForge server | Only when a file uses `key` or `bundle` |
+| pfSense Plus (`pfsense`) | CertForge server | Always sent |
+| TrueNAS SCALE (`truenas`) | CertForge server | Always sent |
+| MikroTik RouterOS (`routeros`) | CertForge server | Always sent |
+| REST API (`rest`) | CertForge server | Always sent |
 
 ## Before you start
 
@@ -31,7 +31,7 @@ Three target types ship with CertForge:
 5. Fill in the **Settings** the type shows. The fields are listed under [Traefik](#traefik) and [Vault KV](#vault-kv).
 6. Select **Save**.
 
-The list shows each target as its name over a muted line: the type, where it writes (a directory, path or URL), and either the saved credential it uses or "secrets stored" if it holds its own. The **Runs on** column shows Server or Agent. **Used by** shows how many grants use it.
+The list shows each target as its name over a muted line: the type, where it writes (a directory, path or URL), and either the saved credential it uses or "secrets stored" if it holds its own. The **Runs on** column shows CertForge server or Agent. **Used by** shows how many grants use it.
 
 To change a target, select the pencil on its row. To delete one, select the bin and type its name. A target that grants still use cannot be deleted. Remove those grants first. Actions never block a target's deletion.
 
@@ -39,10 +39,10 @@ To change a target, select the pencil on its row. To delete one, select the bin 
 
 Every type runs in one place, and that place is fixed once the target exists.
 
-- **Server**: CertForge pushes each new version itself. No client is involved.
+- **CertForge server**: CertForge pushes each new version itself. This is agentless: CertForge deploys straight to the target, with no agent or client.
 - **Agent**: an enrolled agent on the host writes the files.
 
-**Runs on** is locked after you create the target, and so is **Type**. To change either, create a new target. A type that supports both modes lets you pick **Server** or **Agent** when you add the target. Neither shipped type does, so the control is fixed for both.
+**Runs on** is locked after you create the target, and so is **Type**. To change either, create a new target. A type that supports both modes lets you pick **CertForge server** or **Agent** when you add the target. Neither shipped type does, so the control is fixed for both.
 
 A client grant needs an agent target. A server grant needs a server target.
 
@@ -473,7 +473,7 @@ A server target has no client, so you grant from the target.
 
 You need `clients:write` to add, edit, redeploy or remove server grants. You also need `keys:export` when the target sends the private key.
 
-The sheet header repeats the target's type, a "Server" chip, an "Includes key" chip when the key is sent, and a "Stored secrets" chip when it holds any. **Edit** opens the target's settings.
+The sheet header repeats the target's type, a "CertForge server" chip, an "Includes key" chip when the key is sent, and a "Stored secrets" chip when it holds any. **Edit** opens the target's settings.
 
 Each grant shows a status:
 
@@ -533,17 +533,17 @@ The **Actions** tab is a library: an action is defined once and any number of gr
 |---|---|---|---|
 | **Command** (`exec`) | Runs an executable with arguments, no shell, if the agent's `CF_HOOK_ALLOW` lists it. The **Run once per host** switch makes it a merged step (see [Merging](#merging-steps-across-certificates)). | Agent | None |
 | **Restart** (`restart`) | Restarts `docker:<container>` or `systemd:<unit>` if `CF_RESTART_ALLOW` lists it. | Agent | None |
-| **SSH** (`ssh`) | Runs one command (up to 512 characters) over SSH, reusing the target's host, login and pinned host key. | Server | SSH, PiKVM or GL.iNet Comet KVM target |
-| **pfSense shell** (`pfsense_shell`) | Runs a shell command through the firewall's API. The API reports no exit status, so it counts as done once accepted. The user needs the diag command privilege. | Server | pfSense target |
-| **Restart PiKVM service** (`pikvm_restart`) | Restarts `kvmd-nginx` (default) or `kvmd-vnc` over SSH so the device serves the new certificate. | Server | PiKVM target |
-| **Restart GL.iNet nginx** (`glkvm_restart`) | Sends SIGHUP to nginx and waits until port 443 serves the deployed certificate. | Server | GL.iNet Comet KVM target |
-| **pfSense restart** (`pfsense_restart`) | Restarts the services that use the certificate: all, only the ones you list, or none. | Server | pfSense target |
-| **TrueNAS restart** (`truenas_restart`) | Restarts the TrueNAS web UI. | Server | TrueNAS target |
-| **RouterOS restart** (`routeros_restart`) | Re-binds the certificate to the configured RouterOS services. | Server | RouterOS target |
-| **HTTP** (`http`) | Sends a request. Method, URL, headers, secret headers, body and expected status (default 200 to 299). | Server | None |
-| **Notify** (`notify`) | Sends a message through a notification channel. | Server | None |
-| **Verify TLS** (`verify_tls`) | Connects to a host and port (SNI optional) and checks it serves the deployed certificate. | Server | None |
-| **Wait** (`wait`) | Pauses 1 to 300 seconds, for example while a service restarts. | Server | None |
+| **SSH** (`ssh`) | Runs one command (up to 512 characters) over SSH, reusing the target's host, login and pinned host key. | CertForge server | SSH, PiKVM or GL.iNet Comet KVM target |
+| **pfSense shell** (`pfsense_shell`) | Runs a shell command through the firewall's API. The API reports no exit status, so it counts as done once accepted. The user needs the diag command privilege. | CertForge server | pfSense target |
+| **Restart PiKVM service** (`pikvm_restart`) | Restarts `kvmd-nginx` (default) or `kvmd-vnc` over SSH so the device serves the new certificate. | CertForge server | PiKVM target |
+| **Restart GL.iNet nginx** (`glkvm_restart`) | Sends SIGHUP to nginx and waits until port 443 serves the deployed certificate. | CertForge server | GL.iNet Comet KVM target |
+| **pfSense restart** (`pfsense_restart`) | Restarts the services that use the certificate: all, only the ones you list, or none. | CertForge server | pfSense target |
+| **TrueNAS restart** (`truenas_restart`) | Restarts the TrueNAS web UI. | CertForge server | TrueNAS target |
+| **RouterOS restart** (`routeros_restart`) | Re-binds the certificate to the configured RouterOS services. | CertForge server | RouterOS target |
+| **HTTP** (`http`) | Sends a request. Method, URL, headers, secret headers, body and expected status (default 200 to 299). | CertForge server | None |
+| **Notify** (`notify`) | Sends a message through a notification channel. | CertForge server | None |
+| **Verify TLS** (`verify_tls`) | Connects to a host and port (SNI optional) and checks it serves the deployed certificate. | CertForge server | None |
+| **Wait** (`wait`) | Pauses 1 to 300 seconds, for example while a service restarts. | CertForge server | None |
 
 A device action reuses the grant's deploy target for its connection settings; the target's files and own commands are not used. A grant's steps must all run where the grant does: agent actions on a client grant, server actions on a server grant (a client grant with a deploy target runs agent actions only). A device action fits only grants whose target type is in its **Accepts** column. The API refuses an incompatible step, a group edit or a kind change that would leave a grant with one (422).
 

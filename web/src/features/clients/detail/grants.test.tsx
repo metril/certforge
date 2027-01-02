@@ -242,7 +242,7 @@ it('renders a server grant row with a Server chip and its own deployment chip, w
   renderRoute('/o/acme/clients/cl-1/certificates');
   await findLoadedTable();
   const row = rowOf('api');
-  expect(within(row).getByText('Server')).toBeInTheDocument();
+  expect(within(row).getByText('CertForge server')).toBeInTheDocument();
   expect(within(row).getByText(targetVaultKv.name)).toBeInTheDocument();
   expect(within(row).getByText('Deployed')).toBeInTheDocument();
 });

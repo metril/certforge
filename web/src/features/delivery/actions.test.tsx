@@ -94,7 +94,7 @@ it('lists actions with kind, phase, runs-on, timeout and used-by', async () => {
   const row = within(table).getByText('reload nginx').closest('tr')!;
   for (const text of ['Run command (agent)', 'Post', 'Agent', '60 s', '1 grant']) expect(within(row).getByText(text)).toBeInTheDocument();
   const verify = within(table).getByText('verify site').closest('tr')!;
-  for (const text of ['Optional', 'Server', '30 s']) expect(within(verify).getByText(text)).toBeInTheDocument();
+  for (const text of ['Optional', 'CertForge server', '30 s']) expect(within(verify).getByText(text)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Delete reload nginx' })).toHaveAttribute('aria-disabled', 'true');
 });
 

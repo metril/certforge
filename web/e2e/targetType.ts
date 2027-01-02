@@ -21,7 +21,7 @@ export async function pickTargetType(sheet: Locator, name: RegExp | string): Pro
 
 /** Asserts the Runs on control reflects the picked type's mode; works for
  * both Type renderings (the Runs on radios always exist). */
-export async function expectRunsOn(sheet: Locator, mode: 'Server' | 'Agent'): Promise<void> {
+export async function expectRunsOn(sheet: Locator, mode: 'CertForge server' | 'Agent'): Promise<void> {
   await expect(sheet.getByRole('radio', { name: mode, exact: true })).toHaveAttribute('aria-checked', 'true');
 }
 

@@ -89,7 +89,7 @@ export function TargetsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead className="w-32">Runs on</TableHead>
+                  <TableHead className="w-44">Runs on</TableHead>
                   <TableHead className="w-28">
                     <HintLabel id="target.usedBy">Used by</HintLabel>
                   </TableHead>

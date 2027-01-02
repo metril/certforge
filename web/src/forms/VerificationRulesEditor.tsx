@@ -43,7 +43,7 @@ function methodOptions(agentModes: boolean) {
 
 function viaOptions(agentModes: boolean) {
   return [
-    { value: 'server' as const, label: 'Server' },
+    { value: 'server' as const, label: 'CertForge server' },
     { value: 'agent' as const, label: 'Agent', ...(agentModes ? {} : { disabled: true, hint: help['rules.globalAgentDisabled'].text }) },
   ];
 }

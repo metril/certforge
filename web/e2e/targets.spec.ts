@@ -27,11 +27,11 @@ test('vault-kv sheet runs on server', async ({ page }) => {
   await expect(sheet).toBeVisible();
 
   await pickTargetType(sheet, /^Vault KV/);
-  await expectRunsOn(sheet, 'Server');
+  await expectRunsOn(sheet, 'CertForge server');
 
-  // exact: true — the type segment's own accessible name ("Vault KV Server")
-  // otherwise substring-matches the bare "Server"/"Agent" runs-on radios too.
-  const runsOnServer = sheet.getByRole('radio', { name: 'Server', exact: true });
+  // exact: true — the type segment's own accessible name ("Vault KV CertForge server")
+  // otherwise substring-matches the bare "CertForge server"/"Agent" runs-on radios too.
+  const runsOnServer = sheet.getByRole('radio', { name: 'CertForge server', exact: true });
   await expect(runsOnServer).toHaveAttribute('aria-checked', 'true');
   const runsOnAgent = sheet.getByRole('radio', { name: 'Agent', exact: true });
   await expect(runsOnAgent).toBeDisabled();
@@ -68,9 +68,9 @@ test('traefik target runs on agent', async ({ page }) => {
 
   await pickTargetType(sheet, /^Traefik/);
   await expectRunsOn(sheet, 'Agent');
-  // exact: true — the Vault KV type segment's own name ("Vault KV Server")
-  // otherwise substring-matches the bare runs-on "Server" radio too.
-  await expect(sheet.getByRole('radio', { name: 'Server', exact: true })).toBeDisabled();
+  // exact: true — the Vault KV type segment's own name ("Vault KV CertForge server")
+  // otherwise substring-matches the bare runs-on "CertForge server" radio too.
+  await expect(sheet.getByRole('radio', { name: 'CertForge server', exact: true })).toBeDisabled();
 
   await sheet.getByLabel('Name', { exact: true }).fill(name);
   await sheet.getByLabel('Directory on the agent').fill('/etc/traefik/dynamic');

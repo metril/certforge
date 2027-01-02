@@ -212,7 +212,7 @@ export const help = {
   'rules.coverage': { text: 'Which rule and method prove each name. Names without one block issuing.' },
   'rules.http01': { text: 'The CA fetches a token over port 80. Wildcard names need a DNS method.', learnMore: 'guide/challenges.md#http-01' },
   'rules.tlsalpn01': { text: 'The CA connects on port 443 and an agent answers. Wildcard names need a DNS method.', learnMore: 'guide/challenges.md#tls-alpn-01' },
-  'rules.via': { text: 'Server: CertForge answers on /.well-known/acme-challenge/. Agent: a client answers on its host.', learnMore: 'guide/challenges.md#http-01' },
+  'rules.via': { text: 'CertForge server: it answers on /.well-known/acme-challenge/. Agent: a client answers on its host.', learnMore: 'guide/challenges.md#http-01' },
   'rules.client': { text: 'Agent that answers the challenge. Only clients that serve this method are listed, unless a webroot is set.', learnMore: 'guide/agents.md#challenge-serving' },
   'rules.webroot': { text: 'Absolute directory on the client. The agent writes the token there instead of serving it.', learnMore: 'guide/agents.md#challenge-serving' },
   'rules.globalAgentDisabled': { text: "Agent methods need an org's own clients, which global defaults don't have. Set this per certificate or org instead." },
@@ -349,7 +349,7 @@ export const help = {
   'deploy.installed': { text: 'Whether the newest issued version of this certificate is installed there. For agents, also how many files match.' },
   'deploy.redeploy': { text: 'Asks the agent to reinstall the current version and report again.' },
   'target.type': { text: 'What the target updates. Its fields come from the type’s schema.', learnMore: 'guide/delivery.md#add-a-deploy-target' },
-  'target.runsOn': { text: 'Server: CertForge pushes each version itself. Agent: a client on the host does it.', learnMore: 'guide/delivery.md#runs-on' },
+  'target.runsOn': { text: 'CertForge server: it pushes each version itself. Agent: a client on the host does it.', learnMore: 'guide/delivery.md#runs-on' },
   // 7B Task 1 (R12): the type segment's own disabled hint when a type can
   // only run one way, and the runs-on control's hint once a target exists
   // (immutable after create — Shared contracts, R3).
