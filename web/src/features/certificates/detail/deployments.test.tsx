@@ -1,16 +1,33 @@
 import { http, HttpResponse } from 'msw';
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
-import type { CertificateDeployment } from '@/api/types';
+import type { CertificateDeployment, Grant, ServerDeploymentStatus } from '@/api/types';
 import { server } from '@/test/server';
-import { authHandlers, makeCert, makeDeployment, makeSite, meWith, url } from '@/test/fixtures';
+import { authHandlers, makeCert, makeDeployment, makeGrant, makeSite, meWith, url } from '@/test/fixtures';
 import { renderRoute } from '@/test/render';
+import { certificateServerGrantsQuery } from '@/api/queries/grants';
+import { POLL } from '@/lib/polling';
 
 let rows: CertificateDeployment[];
 let redeployed: string[];
+let serverGrants: Grant[];
+let grantQueries: string[];
+
+function serverGrant(p: Partial<Grant> = {}, status: ServerDeploymentStatus = 'deployed', sd: Partial<NonNullable<Grant['serverDeployment']>> = {}): Grant {
+  return makeGrant({
+    id: 'g-s', clientId: null, clientName: null, runsOn: 'server', deployment: null, layoutId: null, layoutName: null,
+    deployTargetId: 't-9', deployTargetName: 'firewall',
+    serverDeployment: { status, versionId: 'v-1', lastError: null, deployedAt: null, updatedAt: '2026-01-01T00:00:00Z', ...sd },
+    ...p,
+  });
+}
+
+const serverRow = (list: HTMLElement, target: string) => within(list).getByRole('link', { name: target }).closest('li')!;
 
 beforeEach(() => {
   redeployed = [];
+  serverGrants = [];
+  grantQueries = [];
   rows = [
     {
       grantId: 'g-1', clientId: 'cl-1', clientName: 'web-1', clientStatus: 'active', clientConnected: true, clientOnline: true, siteId: 's-1', delivery: 'push',
@@ -26,6 +43,10 @@ beforeEach(() => {
     ...authHandlers({ authed: true }),
     http.get(url('/orgs/org-1/certificates/c-1'), () => HttpResponse.json(makeCert())),
     http.get(url('/orgs/org-1/certificates/c-1/deployments'), () => HttpResponse.json({ items: rows })),
+    http.get(url('/orgs/org-1/grants'), ({ request }) => {
+      grantQueries.push(new URL(request.url).search);
+      return HttpResponse.json({ items: serverGrants });
+    }),
     http.get(url('/orgs/org-1/sites'), () => HttpResponse.json({ items: [makeSite({ id: 's-1', name: 'Rack A' })] })),
     http.get(url('/orgs/org-1/acme-accounts'), () => HttpResponse.json([])),
     http.post(url('/orgs/org-1/grants/:id/redeploy'), ({ params }) => {
@@ -74,8 +95,9 @@ it('redeploys one row', async () => {
 it('points at Clients when nothing holds it', async () => {
   rows = [];
   renderRoute('/o/acme/certificates/c-1/deployments');
-  expect(await screen.findByText('Not granted to any client yet.')).toBeInTheDocument();
+  expect(await screen.findByText('Not granted to any client or server-run target yet.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open clients' })).toHaveAttribute('href', '/o/acme/clients');
+  expect(screen.getByRole('link', { name: 'Open deploy targets' })).toHaveAttribute('href', '/o/acme/delivery/targets');
 });
 
 it('disables Redeploy for a viewer', async () => {
@@ -94,4 +116,116 @@ it('shows Older version when the installed version is not the certificate\'s cur
   const list = await screen.findByRole('list', { name: 'Deployments' });
   expect(within(within(list).getByRole('link', { name: 'web-1' }).closest('li')!).getByText(/^Older version/)).toBeInTheDocument();
   expect(within(within(list).getByRole('link', { name: 'db-1' }).closest('li')!).getByText('No version yet')).toBeInTheDocument();
+});
+
+it('lists server grants after client rows, sorted by target, and skips agent grants from the grants list', async () => {
+  serverGrants = [
+    serverGrant({ id: 'g-z', deployTargetId: 't-z', deployTargetName: 'zeta' }, 'deployed', { versionId: 'v-0' }),
+    serverGrant({ id: 'g-p', deployTargetId: 't-p', deployTargetName: 'alpha', layoutId: 'l-2', layoutName: 'pem only' }, 'pending', { versionId: null }),
+    makeGrant({ id: 'g-1' }),
+  ];
+  renderRoute('/o/acme/certificates/c-1/deployments');
+  const list = await screen.findByRole('list', { name: 'Deployments' });
+  const items = within(list).getAllByRole('listitem');
+  expect(items).toHaveLength(4);
+  expect(items[2]).toHaveTextContent('alpha');
+  expect(items[3]).toHaveTextContent('zeta');
+  expect(grantQueries[0]).toBe('?certificateId=c-1');
+  const alpha = serverRow(list, 'alpha');
+  for (const text of ['Server', '–', 'Push', 'Pending', 'Not installed yet']) expect(within(alpha).getByText(text)).toBeInTheDocument();
+  expect(within(alpha).getByRole('link', { name: 'pem only' })).toHaveAttribute('href', '/o/acme/delivery/layouts/l-2/edit');
+  expect(within(alpha).getByRole('link', { name: 'alpha' })).toHaveAttribute('href', '/o/acme/delivery/targets/t-p/overview');
+  expect(within(alpha).getAllByRole('link')).toHaveLength(2);
+  expect(within(serverRow(list, 'zeta')).getByText('Older version')).toBeInTheDocument();
+  await waitFor(() => expect(alpha.childElementCount).toBe(items[0]!.childElementCount));
+});
+
+it('shows a certificate held only by a server target, with its error readable by click', async () => {
+  rows = [];
+  serverGrants = [serverGrant({}, 'failed', { lastError: 'ssh: handshake failed' })];
+  const { user } = renderRoute('/o/acme/certificates/c-1/deployments');
+  const list = await screen.findByRole('list', { name: 'Deployments' });
+  const row = serverRow(list, 'firewall');
+  expect(within(row).getByText('Failed')).toBeInTheDocument();
+  expect(within(row).getByText('Not installed yet')).toBeInTheDocument();
+  expect(within(row).queryByText('Current version')).not.toBeInTheDocument();
+  await user.click(within(row).getByRole('button', { name: 'Show error' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent('ssh: handshake failed');
+});
+
+it('redeploys a server grant', async () => {
+  serverGrants = [serverGrant()];
+  const { user } = renderRoute('/o/acme/certificates/c-1/deployments');
+  const list = await screen.findByRole('list', { name: 'Deployments' });
+  await user.click(within(serverRow(list, 'firewall')).getByRole('button', { name: 'Redeploy' }));
+  await waitFor(() => expect(redeployed).toEqual(['g-s']));
+});
+
+it('disables a server row Redeploy for a viewer', async () => {
+  server.use(http.get(url('/auth/me'), () => HttpResponse.json(meWith([{ role: 'viewer', orgId: 'org-1' }]))));
+  serverGrants = [serverGrant()];
+  renderRoute('/o/acme/certificates/c-1/deployments');
+  const list = await screen.findByRole('list', { name: 'Deployments' });
+  expect(within(serverRow(list, 'firewall')).getByRole('button', { name: 'Redeploy' })).toBeDisabled();
+});
+
+it('shows the client rows and an error with retry when server grants fail to load', async () => {
+  let fail = true;
+  serverGrants = [serverGrant()];
+  server.use(http.get(url('/orgs/org-1/grants'), () => (fail ? HttpResponse.json({ title: 'boom' }, { status: 500 }) : HttpResponse.json({ items: serverGrants }))));
+  const { user } = renderRoute('/o/acme/certificates/c-1/deployments');
+  expect(await screen.findByText(/Couldn't load server-run targets/, {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'web-1' })).toBeInTheDocument();
+  fail = false;
+  await user.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('link', { name: 'firewall' })).toBeInTheDocument();
+});
+
+it('never says "not granted" when one query failed and the other is empty', async () => {
+  serverGrants = [];
+  server.use(http.get(url('/orgs/org-1/certificates/c-1/deployments'), () => HttpResponse.json({ title: 'boom' }, { status: 500 })));
+  renderRoute('/o/acme/certificates/c-1/deployments');
+  expect(await screen.findByText(/Couldn't load client deployments/, {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(screen.queryByText(/Not granted/)).not.toBeInTheDocument();
+});
+
+it('polls server grants while one is pending and stops when settled', () => {
+  const interval = certificateServerGrantsQuery('org-1', 'c-1').refetchInterval as (q: { state: { data?: Grant[] } }) => number;
+  expect(interval({ state: { data: [serverGrant({}, 'pending')] } })).toBe(POLL.live);
+  expect(interval({ state: { data: [serverGrant()] } })).toBe(POLL.list);
+});
+
+it('counts server grants in the header "Used by"', async () => {
+  server.use(http.get(url('/orgs/org-1/certificates/c-1'), () => HttpResponse.json(makeCert({ grantCount: 2 }))));
+  renderRoute('/o/acme/certificates/c-1/deployments');
+  expect(await screen.findByRole('button', { name: '2 grants' })).toBeInTheDocument();
+});
+
+it('says when a not-deployed server grant was last deployed, and shows drift details by click', async () => {
+  serverGrants = [serverGrant({}, 'drift', { lastError: 'served certificate differs', deployedAt: new Date(Date.now() - 3 * 86_400_000).toISOString() })];
+  const { user } = renderRoute('/o/acme/certificates/c-1/deployments');
+  const row = serverRow(await screen.findByRole('list', { name: 'Deployments' }), 'firewall');
+  expect(within(row).getByText('Last deployed 3 d ago')).toBeInTheDocument();
+  expect(within(row).queryByText('Current version')).not.toBeInTheDocument();
+  await user.click(within(row).getByRole('button', { name: 'Show details' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent('served certificate differs');
+});
+
+it('shows the error, not "not granted", when a refetch of empty data fails', async () => {
+  rows = [];
+  const { queryClient } = renderRoute('/o/acme/certificates/c-1/deployments');
+  await screen.findByText(/Not granted/);
+  server.use(http.get(url('/orgs/org-1/grants'), () => HttpResponse.json({ title: 'boom' }, { status: 500 })));
+  await queryClient.invalidateQueries({ queryKey: ['grants'] });
+  expect(await screen.findByText(/Couldn't load server-run targets/, {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  expect(screen.queryByText(/Not granted/)).not.toBeInTheDocument();
+});
+
+it('gives the State column a fixed track in the header and both row kinds', async () => {
+  serverGrants = [serverGrant()];
+  renderRoute('/o/acme/certificates/c-1/deployments');
+  const list = await screen.findByRole('list', { name: 'Deployments' });
+  const grids = [list.previousElementSibling!, ...within(list).getAllByRole('listitem')];
+  for (const el of grids) expect(el.className).toContain('_140px_');
 });

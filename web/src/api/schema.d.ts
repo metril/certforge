@@ -3812,7 +3812,7 @@ export interface components {
              * @description Last change.
              */
             updatedAt?: string;
-            /** @description Live grants of this certificate to clients; set on list responses. */
+            /** @description Live grants of this certificate to clients and server-run targets; set on list and detail responses. */
             grantCount?: number;
         };
         /** @description Fields to create or replace a certificate. */

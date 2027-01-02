@@ -83,7 +83,7 @@ The header shows the name, **Status**, the validity bar (issue to expiry, a hatc
 | **Overview** | Names by domain, verification coverage and the effective configuration with sources. |
 | **Versions** | Every issued version: serial, validity, SHA-256 fingerprint, source, a **Current** chip, a **No key** chip for a keyless version, and a download button. |
 | **Attempts** | Every attempt, newest first. See [Attempts](#attempts). |
-| **Deployments** | Every client that holds this certificate: site, delivery, layout, target, state, installed version and **Redeploy**. See [Delivery](delivery.md). |
+| **Deployments** | Every client and server-run target that holds this certificate: site, delivery, layout, target, state, installed version and **Redeploy**. Client rows come first; server-run rows show **Server** as the client and are sorted by target name. A server row shows the installed version only once deployed, else when it was last deployed. A deploy error has a **Show error** button (**Show details** for drift) with the full text. See [Delivery](delivery.md). |
 | **Settings** | The wizard's settings, read-only, with **Edit**. |
 
 The page refreshes every 2 seconds while an attempt runs and every 30 seconds otherwise, never while the browser tab is hidden. **Delete** removes the definition, all versions and attempts; it does not revoke anything.
